@@ -8,10 +8,15 @@ import dev.springton.monitor.TonPaymentMonitor;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,7 +24,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TonAutoConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(TonAutoConfiguration.class));
+            .withConfiguration(AutoConfigurations.of(TonAutoConfiguration.class))
+            .withInitializer(TonAutoConfigurationTest::withoutAmbientMerchantWallet);
+
+    /**
+     * A developer shell often exports {@code TON_MERCHANT_WALLET}. Spring would treat that
+     * as {@code ton.merchant-wallet} and turn the starter on, so this suite hides it.
+     */
+    private static void withoutAmbientMerchantWallet(ConfigurableApplicationContext context) {
+        String name = StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME;
+        if (context.getEnvironment().getPropertySources().get(name) instanceof SystemEnvironmentPropertySource environment) {
+            Map<String, Object> env = new HashMap<>(environment.getSource());
+            env.keySet().removeIf(key -> key.equalsIgnoreCase("TON_MERCHANT_WALLET"));
+            context.getEnvironment().getPropertySources()
+                    .replace(name, new SystemEnvironmentPropertySource(name, env));
+        }
+    }
 
     @Test
     void staysOutOfTheWayUntilAWalletIsConfigured() {
