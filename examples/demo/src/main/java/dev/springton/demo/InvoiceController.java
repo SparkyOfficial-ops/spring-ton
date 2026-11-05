@@ -2,13 +2,16 @@ package dev.springton.demo;
 
 import dev.springton.Currency;
 import dev.springton.Invoice;
+import dev.springton.TonPaymentException;
 import dev.springton.TonPaymentService;
 import dev.springton.TonPaymentSuccessEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 @RestController
 class InvoiceController {
@@ -31,6 +35,20 @@ class InvoiceController {
     InvoiceView create(@PathVariable String orderId, @RequestBody CreateInvoice request) {
         Invoice invoice = payments.createInvoice(request.amount(), request.currency(), orderId);
         return InvoiceView.from(invoice);
+    }
+
+    /**
+     * Turns a rejected bill into a conflict the page can show, instead of a stack trace.
+     */
+    @ExceptionHandler(TonPaymentException.class)
+    ResponseEntity<Map<String, String>> rejected(TonPaymentException exception) {
+        String message = exception.getMessage() == null ? "" : exception.getMessage();
+        String text = message.contains("already paid")
+                ? "Этот заказ уже оплачен."
+                : message.contains("different amount")
+                ? "У этого заказа уже есть открытый счёт на другую сумму."
+                : message;
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", text));
     }
 
     @GetMapping("/api/orders/{orderId}")
