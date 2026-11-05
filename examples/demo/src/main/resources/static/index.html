@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>TON demo</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem auto; max-width: 36rem; }
+    label { display: block; margin-top: 0.8rem; }
+    input, select, button { font: inherit; padding: 0.4rem; }
+    button { margin-top: 1rem; }
+    img { width: 220px; height: 220px; }
+    code { word-break: break-all; }
+  </style>
+</head>
+<body>
+  <h1>Счёт на TON</h1>
+  <form id="bill">
+    <label>Заказ <input name="orderId" value="order_777" required></label>
+    <label>Сумма <input name="amount" value="0.1" required></label>
+    <label>Валюта
+      <select name="currency">
+        <option>TON</option>
+        <option>USDT</option>
+      </select>
+    </label>
+    <button type="submit">Создать счёт</button>
+  </form>
+  <section id="result" hidden>
+    <p>Статус: <strong id="status"></strong></p>
+    <p>Комментарий: <code id="memo"></code></p>
+    <p><a id="link" href="#">Открыть в кошельке</a></p>
+    <img id="qr" alt="QR счёта">
+  </section>
+  <script>
+    const form = document.querySelector("#bill");
+    const result = document.querySelector("#result");
+    let orderId = "";
+    let timer = 0;
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      orderId = data.get("orderId");
+      const response = await fetch("/api/orders/" + encodeURIComponent(orderId) + "/invoices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: data.get("amount"),
+          currency: data.get("currency")
+        })
+      });
+      if (!response.ok) {
+        alert(await response.text());
+        return;
+      }
+      show(await response.json());
+      clearInterval(timer);
+      timer = setInterval(refresh, 3000);
+    });
+
+    async function refresh() {
+      const response = await fetch("/api/orders/" + encodeURIComponent(orderId));
+      if (response.ok) {
+        show(await response.json());
+      }
+    }
+
+    function show(invoice) {
+      result.hidden = false;
+      document.querySelector("#status").textContent = invoice.status;
+      document.querySelector("#memo").textContent = invoice.memo;
+      const link = document.querySelector("#link");
+      link.href = invoice.tonkeeperLink;
+      link.textContent = invoice.paymentLink;
+      document.querySelector("#qr").src = invoice.qrDataUri;
+    }
+  </script>
+</body>
+</html>

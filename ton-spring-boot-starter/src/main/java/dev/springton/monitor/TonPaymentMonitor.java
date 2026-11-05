@@ -1,0 +1,257 @@
+package dev.springton.monitor;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import dev.springton.Currency;
+import dev.springton.Invoice;
+import dev.springton.InvoiceRepository;
+import dev.springton.ListenerMode;
+import dev.springton.TonPaymentProperties;
+import dev.springton.TonPaymentSuccessEvent;
+import dev.springton.address.KnownAssets;
+import dev.springton.address.TonAddress;
+import dev.springton.api.TonApiClient;
+import dev.springton.api.TonApiWebSocket;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.SmartLifecycle;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+public class TonPaymentMonitor implements SmartLifecycle {
+
+    private static final Logger log = LoggerFactory.getLogger(TonPaymentMonitor.class);
+    private static final int PAGE_SIZE = 100;
+    private static final int MAX_PAGES = 50;
+
+    private final TonPaymentProperties properties;
+    private final TonApiClient client;
+    private final InvoiceRepository repository;
+    private final ApplicationEventPublisher publisher;
+    private final Clock clock;
+    private final TonAddress merchant;
+    private final TonAddress usdtMaster;
+    private final boolean acceptsUsdt;
+    private ScheduledExecutorService executor;
+    private TonApiWebSocket webSocket;
+    private TonAddress usdtWallet;
+    private boolean warnedAboutWallet;
+    private boolean bootstrapped;
+    private long cursor = -1;
+    private volatile boolean running;
+
+    public TonPaymentMonitor(TonPaymentProperties properties,
+                             TonApiClient client,
+                             InvoiceRepository repository,
+                             ApplicationEventPublisher publisher,
+                             Clock clock) {
+        this.properties = properties;
+        this.client = client;
+        this.repository = repository;
+        this.publisher = publisher;
+        this.clock = clock;
+        this.merchant = TonAddress.parse(properties.getMerchantWallet());
+        this.usdtMaster = KnownAssets.usdtMaster(properties.getNetwork(), properties.getUsdtMaster());
+        this.acceptsUsdt = properties.getAcceptedAssets() != null && properties.getAcceptedAssets().contains(Currency.USDT);
+    }
+
+    @Override
+    public void start() {
+        if (running) {
+            return;
+        }
+        running = true;
+        executor = Executors.newSingleThreadScheduledExecutor(task -> {
+            Thread thread = new Thread(task, "ton-payment-monitor");
+            thread.setDaemon(true);
+            return thread;
+        });
+        executor.scheduleWithFixedDelay(this::checkQuietly, 0, properties.resolvedPollInterval().toMillis(), TimeUnit.MILLISECONDS);
+        if (properties.getListener() == ListenerMode.WEBSOCKET) {
+            webSocket = new TonApiWebSocket(properties.resolvedApiBaseUrl(), properties.getApiKey(), this::signal);
+            webSocket.start(merchant.toRaw());
+        }
+        log.info("Listening for TON payments on {} via {}", merchant.toRaw(), properties.getListener());
+    }
+
+    @Override
+    public void stop() {
+        running = false;
+        if (webSocket != null) {
+            webSocket.stop();
+        }
+        if (executor != null) {
+            executor.shutdownNow();
+        }
+    }
+
+    @Override
+    public boolean isRunning() {
+        return running;
+    }
+
+    /**
+     * Reads TonAPI immediately. Safe to call from a test or an admin endpoint.
+     */
+    public void checkNow() {
+        checkQuietly();
+    }
+
+    private void signal() {
+        ScheduledExecutorService current = executor;
+        if (!running || current == null || current.isShutdown()) {
+            return;
+        }
+        current.execute(this::checkQuietly);
+    }
+
+    private void checkQuietly() {
+        synchronized (this) {
+            try {
+                reconcile();
+            } catch (Exception e) {
+                log.warn("TON payment check failed: {}", e.toString());
+                log.debug("TON payment check failed", e);
+            }
+        }
+    }
+
+    private void reconcile() {
+        ensureUsdtWallet();
+        if (!bootstrapped) {
+            backfill();
+            bootstrapped = true;
+            return;
+        }
+        if (cursor < 0) {
+            consume(client.getEvents(merchant.toRaw(), null, null, "desc", PAGE_SIZE));
+            return;
+        }
+        consume(client.getEvents(merchant.toRaw(), cursor, null, "asc", PAGE_SIZE));
+    }
+
+    private void backfill() {
+        Long before = null;
+        long cutoff = clock.instant().minus(properties.getStartupLookback()).getEpochSecond();
+        for (int page = 0; page < MAX_PAGES; page++) {
+            JsonNode body = client.getEvents(merchant.toRaw(), null, before, "desc", PAGE_SIZE);
+            List<IncomingPayment> payments = EventParser.parse(body);
+            if (payments.isEmpty()) {
+                break;
+            }
+            apply(ready(payments));
+            advanceCursor(payments);
+            long oldestTime = Long.MAX_VALUE;
+            long oldestLt = Long.MAX_VALUE;
+            for (IncomingPayment payment : payments) {
+                oldestTime = Math.min(oldestTime, payment.timestamp());
+                oldestLt = Math.min(oldestLt, payment.logicalTime());
+            }
+            if (payments.size() < PAGE_SIZE || oldestTime < cutoff) {
+                break;
+            }
+            if (before != null && oldestLt >= before) {
+                break;
+            }
+            before = oldestLt;
+        }
+    }
+
+    private void consume(JsonNode body) {
+        List<IncomingPayment> payments = EventParser.parse(body);
+        apply(ready(payments));
+        advanceCursor(payments);
+    }
+
+    private List<IncomingPayment> ready(List<IncomingPayment> payments) {
+        if (!acceptsUsdt || usdtWallet != null) {
+            return payments;
+        }
+        List<IncomingPayment> ready = new ArrayList<>();
+        for (IncomingPayment payment : payments) {
+            if (payment.kind() != IncomingPayment.Kind.JETTON) {
+                ready.add(payment);
+            }
+        }
+        return ready;
+    }
+
+    private void advanceCursor(List<IncomingPayment> payments) {
+        boolean holdJettons = acceptsUsdt && usdtWallet == null;
+        Long revisit = null;
+        long highest = cursor;
+        for (IncomingPayment payment : payments) {
+            boolean hold = payment.inProgress() || (holdJettons && payment.kind() == IncomingPayment.Kind.JETTON);
+            if (hold) {
+                revisit = revisit == null ? payment.logicalTime() : Math.min(revisit, payment.logicalTime());
+            } else if (payment.logicalTime() > highest) {
+                highest = payment.logicalTime();
+            }
+        }
+        if (revisit != null) {
+            long held = revisit - 1;
+            cursor = highest >= 0 ? Math.min(highest, held) : held;
+        } else if (highest >= 0) {
+            cursor = highest;
+        }
+    }
+
+    private void apply(List<IncomingPayment> payments) {
+        PaymentMatcher.Report report = PaymentMatcher.match(
+                payments,
+                repository,
+                merchant,
+                usdtMaster,
+                usdtWallet,
+                properties.isAcceptOverpayment(),
+                properties.getClockSkew(),
+                properties.getExpiryGrace());
+        for (PaymentMatcher.Rejected rejected : report.rejected()) {
+            log.warn("Ignored a transfer for order {} ({}): {}", rejected.orderId(), rejected.txHash(), rejected.reason());
+        }
+        for (PaymentMatcher.Accepted accepted : report.accepted()) {
+            settle(accepted);
+        }
+    }
+
+    private void settle(PaymentMatcher.Accepted accepted) {
+        Invoice invoice = accepted.invoice();
+        IncomingPayment payment = accepted.payment();
+        Instant paidAt = Instant.ofEpochSecond(payment.timestamp());
+        String sender = payment.sender() == null ? null : payment.sender().toRaw();
+        String txHash = payment.txHash() == null ? payment.eventId() : payment.txHash();
+        boolean won = repository.markPaid(invoice, txHash, payment.eventId(), sender, paidAt);
+        if (!won) {
+            return;
+        }
+        log.info("Payment accepted for order {} ({} {}, tx {})", invoice.getOrderId(), invoice.getAmount(), invoice.getCurrency(), txHash);
+        try {
+            publisher.publishEvent(new TonPaymentSuccessEvent(this, invoice, accepted.late()));
+        } catch (RuntimeException e) {
+            log.error("Order {} is paid on-chain, but a listener threw. The event will not be published again.", invoice.getOrderId(), e);
+        }
+    }
+
+    private void ensureUsdtWallet() {
+        if (!acceptsUsdt || usdtWallet != null) {
+            return;
+        }
+        Optional<TonAddress> resolved = client.resolveJettonWallet(usdtMaster, merchant);
+        if (resolved.isPresent()) {
+            usdtWallet = resolved.get();
+            log.info("Merchant USDT jetton wallet is {}", usdtWallet.toRaw());
+            return;
+        }
+        if (!warnedAboutWallet) {
+            warnedAboutWallet = true;
+            log.warn("TonAPI did not return the merchant USDT wallet yet. USDT payments stay pending until get_wallet_address succeeds");
+        }
+    }
+}
