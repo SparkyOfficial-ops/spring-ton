@@ -151,6 +151,31 @@ class PaymentFlowTest {
         assertEquals(1, harness.events.size());
     }
 
+    @Test
+    void overpaymentSettlesWhenAcceptOverpaymentIsEnabled() {
+        Harness harness = harness();
+        harness.properties.setAcceptOverpayment(true);
+        Invoice invoice = harness.service.createInvoice(BigDecimal.ONE, Currency.TON, "order_over");
+        // Send 2 TON instead of 1 TON
+        harness.client.pages.add(tonEvent(invoice.getMemo(), 2_000_000_000L));
+
+        harness.monitor.checkNow();
+        assertEquals(InvoiceStatus.PAID, invoice.getStatus());
+        assertEquals(1, harness.events.size());
+    }
+
+    @Test
+    void overpaymentIsRejectedWhenFlagIsOff() {
+        Harness harness = harness();
+        harness.properties.setAcceptOverpayment(false);
+        Invoice invoice = harness.service.createInvoice(BigDecimal.ONE, Currency.TON, "order_over_off");
+        harness.client.pages.add(tonEvent(invoice.getMemo(), 2_000_000_000L));
+
+        harness.monitor.checkNow();
+        assertEquals(InvoiceStatus.PENDING, invoice.getStatus());
+        assertTrue(harness.events.isEmpty());
+    }
+
     private ObjectNode usdtEvent(String memo, String amount, TonAddress master, TonAddress wallet, boolean inProgress) {
         ObjectNode root = mapper.createObjectNode();
         ObjectNode event = root.putArray("events").addObject();
