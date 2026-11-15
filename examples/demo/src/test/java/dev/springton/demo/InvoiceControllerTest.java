@@ -121,28 +121,26 @@ class InvoiceControllerTest {
     // ---- helpers ----
 
     static Invoice stubInvoice(String orderId) {
-        return new Invoice(
+        return Invoice.restore(
                 "id-1", orderId,
                 new BigDecimal("15.00"), new BigInteger("15000000"),
                 Currency.USDT, "pay-abc",
                 "ton://transfer/mock?amount=15000000&text=pay-abc",
                 "https://app.tonkeeper.com/transfer/mock?amount=15000000&text=pay-abc",
-                new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A},
-                "data:image/png;base64,mock",
                 Instant.parse("2026-11-01T10:00:00Z"),
-                Instant.parse("2026-11-01T10:30:00Z"));
+                Instant.parse("2026-11-01T10:30:00Z"),
+                null, null, null, null);
     }
 
     static Invoice stubInvoiceTon(String orderId) {
-        return new Invoice(
+        return Invoice.restore(
                 "id-2", orderId,
                 new BigDecimal("1.5"), new BigInteger("1500000000"),
                 Currency.TON, "pay-def",
                 "ton://transfer/mock?amount=1500000000&text=pay-def",
                 "https://app.tonkeeper.com/transfer/mock?amount=1500000000&text=pay-def",
-                new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A},
-                "data:image/png;base64,mock2",
                 Instant.parse("2026-11-01T10:00:00Z"),
-                Instant.parse("2026-11-01T10:30:00Z"));
+                Instant.parse("2026-11-01T10:30:00Z"),
+                null, null, null, null);
     }
 }
