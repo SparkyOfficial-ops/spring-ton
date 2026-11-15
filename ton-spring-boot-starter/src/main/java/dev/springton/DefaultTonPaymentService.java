@@ -63,42 +63,47 @@ public class DefaultTonPaymentService implements TonPaymentService {
         }
         BigInteger units = AssetUnits.toBaseUnits(amount, currency.decimals());
         synchronized (repository) {
-            for (Invoice existing : repository.findByOrderId(orderId)) {
-                if (existing.isPaid()) {
-                    throw new TonPaymentException("Order " + orderId + " is already paid");
-                }
+            return createInvoiceLocked(orderId, amount, currency, units);
+        }
+    }
+
+    // Caller must hold the lock on `repository`.
+    private Invoice createInvoiceLocked(String orderId, BigDecimal amount, Currency currency, BigInteger units) {
+        for (Invoice existing : repository.findByOrderId(orderId)) {
+            if (existing.isPaid()) {
+                throw new TonPaymentException("Order " + orderId + " is already paid");
             }
-            Optional<Invoice> open = repository.findByOrderId(orderId).stream()
-                    .filter(invoice -> invoice.acceptsPaymentAt(clock.instant(), properties.getClockSkew(), properties.getExpiryGrace()))
-                    .max(Comparator.comparing(Invoice::getCreatedAt));
-            if (open.isPresent()) {
-                Invoice invoice = open.get();
-                if (invoice.getCurrency() != currency || invoice.getAmountUnits().compareTo(units) != 0) {
-                    throw new TonPaymentException("Order " + orderId + " already has an open invoice for a different amount");
-                }
-                return invoice;
+        }
+        Optional<Invoice> open = repository.findByOrderId(orderId).stream()
+                .filter(invoice -> invoice.acceptsPaymentAt(clock.instant(), properties.getClockSkew(), properties.getExpiryGrace()))
+                .max(Comparator.comparing(Invoice::getCreatedAt));
+        if (open.isPresent()) {
+            Invoice invoice = open.get();
+            if (invoice.getCurrency() != currency || invoice.getAmountUnits().compareTo(units) != 0) {
+                throw new TonPaymentException("Order " + orderId + " already has an open invoice for a different amount");
             }
-            Instant createdAt = clock.instant();
-            String memo = memos.next(repository::memoExists);
-            String paymentLink = links.tonLink(currency, units, memo);
-            String tonkeeperLink = links.tonkeeperLink(currency, units, memo);
-            byte[] qr = QrCodes.png(paymentLink);
-            Invoice invoice = new Invoice(
-                    UUID.randomUUID().toString(),
-                    orderId,
-                    amount,
-                    units,
-                    currency,
-                    memo,
-                    paymentLink,
-                    tonkeeperLink,
-                    qr,
-                    QrCodes.dataUri(qr),
-                    createdAt,
-                    createdAt.plus(properties.getInvoiceTtl()));
-            repository.save(invoice);
             return invoice;
         }
+        Instant createdAt = clock.instant();
+        String memo = memos.next(repository::memoExists);
+        String paymentLink = links.tonLink(currency, units, memo);
+        String tonkeeperLink = links.tonkeeperLink(currency, units, memo);
+        byte[] qr = QrCodes.png(paymentLink);
+        Invoice invoice = new Invoice(
+                UUID.randomUUID().toString(),
+                orderId,
+                amount,
+                units,
+                currency,
+                memo,
+                paymentLink,
+                tonkeeperLink,
+                qr,
+                QrCodes.dataUri(qr),
+                createdAt,
+                createdAt.plus(properties.getInvoiceTtl()));
+        repository.save(invoice);
+        return invoice;
     }
 
     @Override
