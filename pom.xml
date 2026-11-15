@@ -12,7 +12,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>dev.springton</groupId>
+    <groupId>io.github.sparkyofficial</groupId>
     <artifactId>spring-ton</artifactId>
     <version>0.1.0</version>
     <packaging>pom</packaging>

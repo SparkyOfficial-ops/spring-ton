@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>dev.springton</groupId>
+        <groupId>io.github.sparkyofficial</groupId>
         <artifactId>spring-ton</artifactId>
         <version>0.1.0</version>
     </parent>
@@ -13,7 +13,7 @@
     <artifactId>ton-spring-boot-starter</artifactId>
     <name>ton-spring-boot-starter</name>
     <description>Receive TON and USDT on TON in a Spring Boot app without a payment processor.</description>
-    <url>https://github.com/springton/ton-spring-boot-starter</url>
+    <url>https://github.com/sparkyofficial/spring-ton</url>
     <licenses>
         <license>
             <name>Apache License, Version 2.0</name>
@@ -21,9 +21,9 @@
         </license>
     </licenses>
     <scm>
-        <connection>scm:git:https://github.com/springton/ton-spring-boot-starter.git</connection>
-        <developerConnection>scm:git:git@github.com:springton/ton-spring-boot-starter.git</developerConnection>
-        <url>https://github.com/springton/ton-spring-boot-starter</url>
+        <connection>scm:git:https://github.com/sparkyofficial/spring-ton.git</connection>
+        <developerConnection>scm:git:git@github.com:sparkyofficial/spring-ton.git</developerConnection>
+        <url>https://github.com/sparkyofficial/spring-ton</url>
     </scm>
 
     <dependencies>
