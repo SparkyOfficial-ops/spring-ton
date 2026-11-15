@@ -87,6 +87,12 @@ public class TonPaymentProperties {
      */
     private String repository = "auto";
 
+    /**
+     * Unpaid invoices older than this many days are eligible for deletion by the archival job.
+     * Set to 0 to disable automatic archival.
+     */
+    private int invoiceRetentionDays = 90;
+
     public String getMerchantWallet() {
         return merchantWallet;
     }
@@ -223,5 +229,13 @@ public class TonPaymentProperties {
 
     private static String stripTrailingSlash(String value) {
         return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
+    }
+
+    public int getInvoiceRetentionDays() {
+        return invoiceRetentionDays;
+    }
+
+    public void setInvoiceRetentionDays(int invoiceRetentionDays) {
+        this.invoiceRetentionDays = invoiceRetentionDays;
     }
 }
