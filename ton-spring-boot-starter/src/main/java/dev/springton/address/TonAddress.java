@@ -94,11 +94,14 @@ public final class TonAddress {
         try {
             workchain = Integer.parseInt(value.substring(0, colon).trim());
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid TON address: " + value);
+            throw new IllegalArgumentException("Invalid TON address (bad workchain): " + value);
         }
         String hex = value.substring(colon + 1).trim().toLowerCase(Locale.ROOT);
+        if (hex.isEmpty()) {
+            throw new IllegalArgumentException("Invalid TON address (empty hash part): " + value);
+        }
         if (!hex.matches("[0-9a-f]{64}")) {
-            throw new IllegalArgumentException("Invalid TON address: " + value);
+            throw new IllegalArgumentException("Invalid TON address (hash must be 64 hex chars): " + value);
         }
         return new TonAddress(workchain, decodeHex(hex), false);
     }
