@@ -22,4 +22,12 @@ public interface InvoiceRepository {
      * @return true when this call is the one that settles the invoice
      */
     boolean markPaid(Invoice invoice, String txHash, String eventId, String senderAddress, Instant paidAt);
+
+    /**
+     * Removes invoices whose {@code expires_at} is before {@code cutoff} and that are not paid.
+     * Paid invoices are kept for audit purposes regardless of age.
+     *
+     * @return the number of records removed
+     */
+    int deleteExpiredBefore(Instant cutoff);
 }
