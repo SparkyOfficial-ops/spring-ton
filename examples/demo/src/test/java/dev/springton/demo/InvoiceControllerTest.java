@@ -73,6 +73,18 @@ class InvoiceControllerTest {
                 .andExpect(jsonPath("$.currency").value("TON"));
     }
 
+    @Test
+    void getReturnsLatestInvoiceForOrder() throws Exception {
+        Invoice invoice = stubInvoice("order_get");
+        when(payments.findByOrderId("order_get")).thenReturn(Optional.of(invoice));
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/orders/order_get"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orderId").value("order_get"))
+                .andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
     // ---- helpers ----
 
     static Invoice stubInvoice(String orderId) {
