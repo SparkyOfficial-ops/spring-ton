@@ -168,7 +168,7 @@ public class TonPaymentMonitor implements SmartLifecycle {
     }
 
     /** Returns the number of events in the TonAPI response body, regardless of their action type. */
-    private static int rawEventCount(JsonNode body) {
+    static int rawEventCount(JsonNode body) {
         if (body == null) {
             return 0;
         }
