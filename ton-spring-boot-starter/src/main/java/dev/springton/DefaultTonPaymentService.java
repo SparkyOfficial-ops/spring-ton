@@ -2,6 +2,8 @@ package dev.springton;
 
 import dev.springton.address.KnownAssets;
 import dev.springton.address.TonAddress;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -12,6 +14,22 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class DefaultTonPaymentService implements TonPaymentService {
+
+    private static final Logger log = LoggerFactory.getLogger(DefaultTonPaymentService.class);
+
+    /*
+     * LOCKING NOTE
+     * ------------
+     * createInvoice and findByOrderId take a lock on `repository` to make
+     * the read-then-write sequence atomic within a single JVM. This is
+     * sufficient for a single-instance deployment.
+     *
+     * For horizontal scaling (multiple pods sharing the same database) the
+     * application must replace InvoiceRepository with its own implementation
+     * that uses a database-level advisory lock or an optimistic UPSERT to
+     * prevent duplicate invoices for the same order. The in-memory and JDBC
+     * stores provided by this starter do NOT coordinate across JVM boundaries.
+     */
 
     private final TonPaymentProperties properties;
     private final InvoiceRepository repository;
