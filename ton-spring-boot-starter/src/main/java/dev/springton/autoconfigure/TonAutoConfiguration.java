@@ -3,6 +3,7 @@ package dev.springton.autoconfigure;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.springton.DefaultTonPaymentService;
 import dev.springton.InMemoryInvoiceRepository;
+import dev.springton.InvoiceArchivalService;
 import dev.springton.InvoiceRepository;
 import dev.springton.TonPaymentException;
 import dev.springton.TonPaymentProperties;
@@ -18,12 +19,14 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.time.Clock;
 
 @AutoConfiguration
 @EnableConfigurationProperties(TonPaymentProperties.class)
 @ConditionalOnProperty(prefix = "ton", name = "merchant-wallet")
+@EnableScheduling
 public class TonAutoConfiguration {
 
     @Bean
@@ -60,5 +63,12 @@ public class TonAutoConfiguration {
                                                InvoiceRepository repository,
                                                ApplicationEventPublisher publisher) {
         return new TonPaymentMonitor(properties, client, repository, publisher, Clock.systemUTC());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public InvoiceArchivalService invoiceArchivalService(InvoiceRepository repository,
+                                                         TonPaymentProperties properties) {
+        return new InvoiceArchivalService(repository, properties, Clock.systemUTC());
     }
 }
