@@ -139,6 +139,23 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
         return invoice.markPaid(txHash, eventId, senderAddress, paidAt);
     }
 
+    @Override
+    public int deleteExpiredBefore(Instant cutoff) {
+        // Collect the memos of rows we are about to remove so the in-process cache stays consistent.
+        List<String> memos = jdbc.query(
+                "SELECT memo FROM ton_invoice WHERE paid_at IS NULL AND expires_at < ?",
+                (rs, row) -> rs.getString(1),
+                cutoff.toEpochMilli());
+        if (memos.isEmpty()) {
+            return 0;
+        }
+        int deleted = jdbc.update(
+                "DELETE FROM ton_invoice WHERE paid_at IS NULL AND expires_at < ?",
+                cutoff.toEpochMilli());
+        memos.forEach(byMemo::remove);
+        return deleted;
+    }
+
     private Invoice mapRow(ResultSet rs, int row) throws SQLException {
         long paidMillis = rs.getLong("paid_at");
         Instant paidAt = rs.wasNull() ? null : Instant.ofEpochMilli(paidMillis);
