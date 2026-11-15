@@ -142,8 +142,11 @@ public class TonPaymentMonitor implements SmartLifecycle {
         long cutoff = clock.instant().minus(properties.getStartupLookback()).getEpochSecond();
         for (int page = 0; page < MAX_PAGES; page++) {
             JsonNode body = client.getEvents(merchant.toRaw(), null, before, "desc", PAGE_SIZE);
+            // Count raw events (not just recognised transfers) so a page of non-payment
+            // transactions does not prematurely stop the history scan.
+            int rawEventCount = rawEventCount(body);
             List<IncomingPayment> payments = EventParser.parse(body);
-            if (payments.isEmpty()) {
+            if (rawEventCount == 0) {
                 break;
             }
             apply(ready(payments));
@@ -154,7 +157,7 @@ public class TonPaymentMonitor implements SmartLifecycle {
                 oldestTime = Math.min(oldestTime, payment.timestamp());
                 oldestLt = Math.min(oldestLt, payment.logicalTime());
             }
-            if (payments.size() < PAGE_SIZE || oldestTime < cutoff) {
+            if (rawEventCount < PAGE_SIZE || oldestTime < cutoff) {
                 break;
             }
             if (before != null && oldestLt >= before) {
@@ -162,6 +165,15 @@ public class TonPaymentMonitor implements SmartLifecycle {
             }
             before = oldestLt;
         }
+    }
+
+    /** Returns the number of events in the TonAPI response body, regardless of their action type. */
+    private static int rawEventCount(JsonNode body) {
+        if (body == null) {
+            return 0;
+        }
+        JsonNode events = body.get("events");
+        return (events != null && events.isArray()) ? events.size() : 0;
     }
 
     private void consume(JsonNode body) {
