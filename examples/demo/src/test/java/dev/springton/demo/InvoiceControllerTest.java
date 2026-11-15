@@ -127,8 +127,8 @@ class InvoiceControllerTest {
                 Currency.USDT, "pay-abc",
                 "ton://transfer/mock?amount=15000000&text=pay-abc",
                 "https://app.tonkeeper.com/transfer/mock?amount=15000000&text=pay-abc",
-                Instant.parse("2026-11-01T10:00:00Z"),
-                Instant.parse("2026-11-01T10:30:00Z"),
+                Instant.now().minusSeconds(60),
+                Instant.now().plusSeconds(1800),
                 null, null, null, null);
     }
 
@@ -139,8 +139,8 @@ class InvoiceControllerTest {
                 Currency.TON, "pay-def",
                 "ton://transfer/mock?amount=1500000000&text=pay-def",
                 "https://app.tonkeeper.com/transfer/mock?amount=1500000000&text=pay-def",
-                Instant.parse("2026-11-01T10:00:00Z"),
-                Instant.parse("2026-11-01T10:30:00Z"),
+                Instant.now().minusSeconds(60),
+                Instant.now().plusSeconds(1800),
                 null, null, null, null);
     }
 }
