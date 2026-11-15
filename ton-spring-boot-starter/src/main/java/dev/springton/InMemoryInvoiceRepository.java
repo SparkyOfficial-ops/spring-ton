@@ -37,4 +37,22 @@ public class InMemoryInvoiceRepository implements InvoiceRepository {
     public synchronized boolean markPaid(Invoice invoice, String txHash, String eventId, String senderAddress, Instant paidAt) {
         return invoice.markPaid(txHash, eventId, senderAddress, paidAt);
     }
+
+    @Override
+    public synchronized int deleteExpiredBefore(Instant cutoff) {
+        List<Invoice> candidates = byMemo.values().stream()
+                .filter(inv -> !inv.isPaid() && inv.getExpiresAt().isBefore(cutoff))
+                .toList();
+        for (Invoice inv : candidates) {
+            byMemo.remove(inv.getMemo());
+            List<Invoice> bucket = byOrderId.get(inv.getOrderId());
+            if (bucket != null) {
+                bucket.remove(inv);
+                if (bucket.isEmpty()) {
+                    byOrderId.remove(inv.getOrderId());
+                }
+            }
+        }
+        return candidates.size();
+    }
 }
