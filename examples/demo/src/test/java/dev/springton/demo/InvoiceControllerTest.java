@@ -85,6 +85,39 @@ class InvoiceControllerTest {
                 .andExpect(jsonPath("$.status").value("PENDING"));
     }
 
+    @Test
+    void getMissingOrderReturns404() throws Exception {
+        when(payments.findByOrderId("missing")).thenReturn(Optional.empty());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/orders/missing"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void postAlreadyPaidOrderReturns409() throws Exception {
+        when(payments.createInvoice(any(), any(), eq("paid_order")))
+                .thenThrow(new TonPaymentException("Order paid_order is already paid"));
+
+        mvc.perform(post("/api/orders/paid_order/invoices")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":\"10\",\"currency\":\"TON\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void postDifferentAmountReturns409() throws Exception {
+        when(payments.createInvoice(any(), any(), eq("diff_order")))
+                .thenThrow(new TonPaymentException("Order diff_order already has an open invoice for a different amount"));
+
+        mvc.perform(post("/api/orders/diff_order/invoices")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":\"99\",\"currency\":\"TON\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
     // ---- helpers ----
 
     static Invoice stubInvoice(String orderId) {
