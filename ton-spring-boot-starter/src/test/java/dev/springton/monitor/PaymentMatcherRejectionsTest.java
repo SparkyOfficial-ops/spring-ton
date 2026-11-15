@@ -81,14 +81,14 @@ class PaymentMatcherRejectionsTest {
     // ---- helpers ----
 
     private Invoice pendingInvoice(InvoiceRepository repo, String orderId, Currency currency, String units) {
-        Invoice invoice = new Invoice(
+        Invoice invoice = Invoice.restore(
                 orderId + "-id", orderId,
                 new BigDecimal("1"), new BigInteger(units),
                 currency, "pay-" + orderId,
                 "ton://transfer/mock", "https://tonkeeper.com/transfer/mock",
-                new byte[8], "data:image/png;base64,mock",
                 Instant.now().minusSeconds(60),
-                Instant.now().plusSeconds(1800));
+                Instant.now().plusSeconds(1800),
+                null, null, null, null);
         repo.save(invoice);
         return invoice;
     }

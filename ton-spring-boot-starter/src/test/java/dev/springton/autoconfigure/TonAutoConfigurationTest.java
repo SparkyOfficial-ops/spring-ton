@@ -100,5 +100,10 @@ class TonAutoConfigurationTest {
         public boolean markPaid(Invoice invoice, String txHash, String eventId, String senderAddress, Instant paidAt) {
             return false;
         }
+
+        @Override
+        public int deleteExpiredBefore(Instant cutoff) {
+            return 0;
+        }
     }
 }

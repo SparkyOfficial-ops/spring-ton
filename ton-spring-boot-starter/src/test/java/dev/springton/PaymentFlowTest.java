@@ -176,6 +176,37 @@ class PaymentFlowTest {
         assertTrue(harness.events.isEmpty());
     }
 
+    @Test
+    void paymentTimestampedBeforeInvoiceButWithinClockSkewIsAccepted() {
+        // A chain timestamp slightly before the invoice was created is legitimate
+        // when the client's clock is ahead of the chain clock.
+        Harness harness = harness();
+        Invoice invoice = harness.service.createInvoice(BigDecimal.ONE, Currency.TON, "order_skew");
+        // Build an event whose timestamp is 90 seconds before invoice creation
+        // (invoice TTL = 30 min, clockSkew default = 2 min — 90 s < 2 min, so accepted).
+        long slightlyBefore = invoice.getCreatedAt().minusSeconds(90).getEpochSecond();
+        ObjectNode root = mapper.createObjectNode();
+        ObjectNode event = root.putArray("events").addObject();
+        event.put("event_id", "evt-skew");
+        event.put("timestamp", slightlyBefore);
+        event.put("lt", 9000L);
+        event.put("in_progress", false);
+        event.put("is_scam", false);
+        ObjectNode action = event.putArray("actions").addObject();
+        action.put("type", "TonTransfer");
+        action.put("status", "ok");
+        ObjectNode body = action.putObject("TonTransfer");
+        body.put("amount", 1_000_000_000L);
+        body.put("comment", invoice.getMemo());
+        body.putObject("sender").put("address", sender.toRaw());
+        body.putObject("recipient").put("address", merchant.toRaw());
+        action.putArray("base_transactions").add("tx-skew");
+        harness.client.pages.add(root);
+
+        harness.monitor.checkNow();
+        assertEquals(InvoiceStatus.PAID, invoice.getStatus());
+    }
+
     private ObjectNode usdtEvent(String memo, String amount, TonAddress master, TonAddress wallet, boolean inProgress) {
         ObjectNode root = mapper.createObjectNode();
         ObjectNode event = root.putArray("events").addObject();
