@@ -144,6 +144,12 @@ public class TonPaymentMonitor implements SmartLifecycle {
             JsonNode body = client.getEvents(merchant.toRaw(), null, before, "desc", PAGE_SIZE);
             // Count raw events (not just recognised transfers) so a page of non-payment
             // transactions does not prematurely stop the history scan.
+            //
+            // Background: TonAPI returns all account events (contract deploys, NFT moves,
+            // jetton mints, etc.) in the same stream. EventParser.parse() silently drops
+            // unknown action types. If a wallet has many such events, using
+            // payments.size() < PAGE_SIZE as the stop condition causes backfill to abort
+            // after the very first page even when older invoices might still be unmatched.
             int rawEventCount = rawEventCount(body);
             List<IncomingPayment> payments = EventParser.parse(body);
             if (rawEventCount == 0) {
