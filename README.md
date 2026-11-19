@@ -6,26 +6,41 @@ Java-бэкенд на Spring Boot принимает TON и USDT на свой 
 
 ## Подключение
 
-Библиотека живёт в этом репозитории. Собрать и поставить стартер в локальный Maven:
+### JitPack
 
-```bash
-mvn -pl ton-spring-boot-starter -am install
+Добавьте репозиторий:
+
+```xml
+<repositories>
+    <repository>
+        <id>jitpack.io</id>
+        <url>https://jitpack.io</url>
+    </repository>
+</repositories>
 ```
 
 Maven:
 
 ```xml
 <dependency>
-    <groupId>dev.springton</groupId>
+    <groupId>com.github.SparkyOfficial-ops</groupId>
     <artifactId>ton-spring-boot-starter</artifactId>
-    <version>0.1.0</version>
+    <version>v1.0.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```gradle
-implementation "dev.springton:ton-spring-boot-starter:0.1.0"
+implementation "com.github.SparkyOfficial-ops:ton-spring-boot-starter:v1.0.0"
+```
+
+### Локальная сборка
+
+Собрать и поставить стартер в локальный Maven:
+
+```bash
+mvn -pl ton-spring-boot-starter -am install
 ```
 
 Нужны Java 17 и Spring Boot 3.2 или новее.
