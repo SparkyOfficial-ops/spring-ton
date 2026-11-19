@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Installation — spring-ton</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <a class="topbar-logo" href="index.html">
+    <svg width="22" height="22" viewBox="0 0 56 56" fill="none">
+      <circle cx="28" cy="28" r="28" fill="#0098EA"/>
+      <path d="M37 18H19l9 20 9-20Z" fill="white"/>
+      <path d="M28 38l-9-20h18L28 38Z" fill="rgba(255,255,255,.4)"/>
+    </svg>
+    spring-<span>ton</span>
+  </a>
+  <div class="topbar-nav">
+    <a href="index.html">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1L0 7h2v8h5v-5h2v5h5V7h2z"/></svg>
+      Home
+    </a>
+    <a href="install.html" class="active">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M2 13h12v1H2zM8 2v8.5l3.5-3.5.7.7L8 12 3.8 7.7l.7-.7L8 10.5V2z"/></svg>
+      Install
+    </a>
+    <a href="examples.html">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2l-3 4.5 3 4.5h1L2.5 6.5 5.5 2zm7 0l-1 0 3 4.5-3 4.5 1 0 3-4.5z"/></svg>
+      Examples
+    </a>
+    <a href="download.html">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M2 13h12v1H2zM8 2v8.5l3.5-3.5.7.7L8 12 3.8 7.7l.7-.7L8 10.5V2z"/></svg>
+      Download
+    </a>
+  </div>
+  <div class="topbar-spacer"></div>
+  <a class="topbar-gh" href="https://github.com/SparkyOfficial-ops/spring-ton" target="_blank" rel="noopener">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    GitHub
+  </a>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5bc8f5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+    <polyline points="7 10 12 15 17 10"/>
+    <line x1="12" y1="15" x2="12" y2="3"/>
+  </svg>
+  <div>
+    <h1>Installation</h1>
+    <p>Add spring-ton to your project via JitPack or build from source.</p>
+  </div>
+</div>
+
+<div id="wrap">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sbox">
+      <div class="sbox-head">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1L0 7h2v8h5v-5h2v5h5V7h2z"/></svg>
+        Navigation
+      </div>
+      <ul>
+        <li><a href="index.html">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1L0 7h2v8h5v-5h2v5h5V7h2z"/></svg>Home</a></li>
+        <li><a href="install.html" class="active">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M2 13h12v1H2zM8 2v8.5l3.5-3.5.7.7L8 12 3.8 7.7l.7-.7L8 10.5V2z"/></svg>Installation</a></li>
+        <li><a href="examples.html">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2l-3 4.5 3 4.5h1L2.5 6.5 5.5 2zm7 0l-1 0 3 4.5-3 4.5 1 0 3-4.5z"/></svg>Code Examples</a></li>
+        <li><a href="download.html">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M2 13h12v1H2zM8 2v8.5l3.5-3.5.7.7L8 12 3.8 7.7l.7-.7L8 10.5V2z"/></svg>Downloads</a></li>
+        <li><a href="https://github.com/SparkyOfficial-ops/spring-ton" target="_blank" rel="noopener">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></li>
+      </ul>
+    </div>
+    <div class="sbox">
+      <div class="sbox-head">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3h14v1H1zm2 3h10v1H3zm2 3h6v1H5z"/></svg>
+        On this page
+      </div>
+      <ul>
+        <li><a href="#jitpack">Via JitPack (Maven)</a></li>
+        <li><a href="#gradle">Via JitPack (Gradle)</a></li>
+        <li><a href="#config">Configuration</a></li>
+        <li><a href="#source">Build from source</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+
+    <!-- JITPACK MAVEN -->
+    <a name="jitpack"></a>
+    <div class="cbox">
+      <div class="cbox-head">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Installation via JitPack — Maven
+      </div>
+      <div class="cbox-body">
+        <div class="notice">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="#1f6fad"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 10.5h-1.5v-5h1.5v5zm0-6.5h-1.5V3.5h1.5V5z"/></svg>
+          <span>JitPack builds and serves the library directly from GitHub. No Maven Central account needed.</span>
+        </div>
+
+        <div class="step-row">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <div class="step-title">Add the JitPack repository to your pom.xml</div>
+            <div class="step-desc">Place this inside the <code>&lt;project&gt;</code> root, not inside <code>&lt;build&gt;</code>.</div>
+            <div class="code-wrap">
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              <pre><code><span class="xml-tag">&lt;repositories&gt;</span>
+  <span class="xml-tag">&lt;repository&gt;</span>
+    <span class="xml-tag">&lt;id&gt;</span>jitpack.io<span class="xml-tag">&lt;/id&gt;</span>
+    <span class="xml-tag">&lt;url&gt;</span>https://jitpack.io<span class="xml-tag">&lt;/url&gt;</span>
+  <span class="xml-tag">&lt;/repository&gt;</span>
+<span class="xml-tag">&lt;/repositories&gt;</span></code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-row">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <div class="step-title">Add the dependency</div>
+            <div class="code-wrap">
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              <pre><code><span class="xml-tag">&lt;dependency&gt;</span>
+  <span class="xml-tag">&lt;groupId&gt;</span>com.github.SparkyOfficial-ops<span class="xml-tag">&lt;/groupId&gt;</span>
+  <span class="xml-tag">&lt;artifactId&gt;</span>ton-spring-boot-starter<span class="xml-tag">&lt;/artifactId&gt;</span>
+  <span class="xml-tag">&lt;version&gt;</span>v1.0.0<span class="xml-tag">&lt;/version&gt;</span>
+<span class="xml-tag">&lt;/dependency&gt;</span></code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-row">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <div class="step-title">Run your first build</div>
+            <div class="step-desc">Maven downloads the JAR from JitPack on the first build. Subsequent builds use the local cache.</div>
+            <div class="code-wrap">
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              <pre><code>mvn clean install</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRADLE -->
+    <a name="gradle"></a>
+    <div class="cbox">
+      <div class="cbox-head">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Installation via JitPack — Gradle
+      </div>
+      <div class="cbox-body">
+        <div class="step-row">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <div class="step-title">Add JitPack to your repositories block</div>
+            <div class="code-wrap">
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              <pre><code><span class="cmt">// settings.gradle (Gradle 7+)</span>
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+        maven { url <span class="str">"https://jitpack.io"</span> }
+    }
+}</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-row">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <div class="step-title">Add the dependency in build.gradle</div>
+            <div class="code-wrap">
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              <pre><code>dependencies {
+    implementation <span class="str">"com.github.SparkyOfficial-ops:ton-spring-boot-starter:v1.0.0"</span>
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIG -->
+    <a name="config"></a>
+    <div class="cbox">
+      <div class="cbox-head">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
+        Configuration
+      </div>
+      <div class="cbox-body">
+        <h3>Required properties</h3>
+        <p>Get a free API key at <a href="https://tonconsole.com" target="_blank" rel="noopener">tonconsole.com</a>. Keep secrets out of version control — use environment variables.</p>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          <pre><code><span class="kw">ton</span>:
+  <span class="kw">merchant-wallet</span>: <span class="str">"${TON_MERCHANT_WALLET}"</span>   <span class="cmt"># your TON wallet address</span>
+  <span class="kw">api-key</span>: <span class="str">"${TON_API_KEY}"</span>              <span class="cmt"># from tonconsole.com</span>
+  <span class="kw">accepted-assets</span>: [ <span class="str">TON</span>, <span class="str">USDT</span> ]</code></pre>
+        </div>
+
+        <h3>All available properties</h3>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          <pre><code><span class="kw">ton</span>:
+  <span class="cmt"># Required</span>
+  <span class="kw">merchant-wallet</span>: <span class="str">"${TON_MERCHANT_WALLET}"</span>
+  <span class="kw">api-key</span>: <span class="str">"${TON_API_KEY}"</span>
+  <span class="kw">accepted-assets</span>: [ <span class="str">TON</span>, <span class="str">USDT</span> ]
+
+  <span class="cmt"># Optional — defaults shown</span>
+  <span class="kw">network</span>: <span class="str">mainnet</span>          <span class="cmt"># mainnet | testnet</span>
+  <span class="kw">listener</span>: <span class="str">websocket</span>      <span class="cmt"># websocket | poll</span>
+  <span class="kw">poll-interval</span>: <span class="str">5s</span>
+  <span class="kw">invoice-ttl</span>: <span class="str">30m</span>
+  <span class="kw">accept-overpayment</span>: <span class="kw">false</span>
+  <span class="kw">repository</span>: <span class="str">auto</span>          <span class="cmt"># auto | memory | jdbc</span>
+  <span class="kw">listener-enabled</span>: <span class="kw">true</span></code></pre>
+        </div>
+
+        <div class="notice yellow" style="margin-top:14px;">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="#b88c10"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 10.5h-1.5v-5h1.5v5zm0-6.5h-1.5V3.5h1.5V5z"/></svg>
+          <span>If a <code>DataSource</code> bean is present, invoices are stored in a <code>ton_invoice</code> table automatically. Without it, an in-memory store is used.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOURCE -->
+    <a name="source"></a>
+    <div class="cbox">
+      <div class="cbox-head">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2l-3 4.5 3 4.5"/><path d="M11.5 2l3 4.5-3 4.5"/></svg>
+        Build from Source
+      </div>
+      <div class="cbox-body">
+        <p>Clone the repository and install the starter into your local Maven cache:</p>
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          <pre><code>git clone https://github.com/SparkyOfficial-ops/spring-ton.git
+cd spring-ton
+mvn -pl ton-spring-boot-starter -am install -DskipTests</code></pre>
+        </div>
+        <p style="margin-top:12px;">Then depend on it normally with <code>groupId</code> <code>io.github.sparkyofficial</code> and version <code>0.1.0</code>.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="footer">
+  <strong>spring-ton</strong> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp;
+  <a href="https://github.com/SparkyOfficial-ops/spring-ton" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp;
+  <a href="https://jitpack.io/#SparkyOfficial-ops/spring-ton/v1.0.0" target="_blank" rel="noopener">JitPack</a> &nbsp;·&nbsp;
+  <a href="https://github.com/SparkyOfficial-ops/spring-ton/releases" target="_blank" rel="noopener">Releases</a>
+</div>
+
+<script>
+function copyCode(btn) {
+  const pre = btn.nextElementSibling;
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    const o = btn.textContent; btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = o, 1800);
+  });
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 # ton-spring-boot-starter
 
+**[📖 Документация и примеры → sparkyofficial-ops.github.io/spring-ton](https://sparkyofficial-ops.github.io/spring-ton)**
+
 Java-бэкенд на Spring Boot принимает TON и USDT на свой кошелёк без Stripe и без криптопроцессинга.
 
 Разработчик добавляет зависимость, пишет три поля в `application.yml` и слушает обычное Spring-событие. Стартер сам выдаёт комментарий к платежу, ссылку, QR и в фоне сверяет входящие переводы.
