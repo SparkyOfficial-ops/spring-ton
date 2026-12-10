@@ -68,6 +68,11 @@ public final class TonApiWebSocket implements WebSocket.Listener {
 
     @Override
     public void onOpen(WebSocket webSocket) {
+        // A dropped socket can close after the first fragment of a long frame (last == false).
+        // That fragment must not be prefixed onto the next connection's JSON.
+        synchronized (partial) {
+            partial.setLength(0);
+        }
         socket = webSocket;
         backoffSeconds = 1;
         webSocket.request(1);
@@ -78,13 +83,16 @@ public final class TonApiWebSocket implements WebSocket.Listener {
 
     @Override
     public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
-        partial.append(data);
-        if (last) {
-            String message = partial.toString();
-            partial.setLength(0);
-            if (isTransaction(message)) {
-                onTransaction.run();
+        String message = null;
+        synchronized (partial) {
+            partial.append(data);
+            if (last) {
+                message = partial.toString();
+                partial.setLength(0);
             }
+        }
+        if (message != null && isTransaction(message)) {
+            onTransaction.run();
         }
         webSocket.request(1);
         return null;
@@ -92,6 +100,9 @@ public final class TonApiWebSocket implements WebSocket.Listener {
 
     @Override
     public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
+        synchronized (partial) {
+            partial.setLength(0);
+        }
         socket = null;
         scheduleReconnect();
         return null;
@@ -100,6 +111,9 @@ public final class TonApiWebSocket implements WebSocket.Listener {
     @Override
     public void onError(WebSocket webSocket, Throwable error) {
         log.warn("TON websocket error: {}", error.toString());
+        synchronized (partial) {
+            partial.setLength(0);
+        }
         socket = null;
         scheduleReconnect();
     }
