@@ -1,12 +1,14 @@
 package dev.springton.monitor;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EventParserEdgeCasesTest {
@@ -85,5 +87,39 @@ class EventParserEdgeCasesTest {
         List<IncomingPayment> payments = EventParser.parse(body);
         assertEquals(1, payments.size());
         assertTrue(payments.get(0).scam());
+    }
+
+    @Test
+    void malformedJettonAmountDoesNotDropTheRestOfThePage() {
+        ObjectNode body = mapper.createObjectNode();
+        ArrayNode events = body.putArray("events");
+        ObjectNode broken = events.addObject();
+        broken.put("event_id", "evt-bad");
+        broken.put("timestamp", 4000L);
+        broken.put("lt", 800L);
+        ObjectNode jettonAction = broken.putArray("actions").addObject();
+        jettonAction.put("type", "JettonTransfer");
+        jettonAction.put("status", "ok");
+        ObjectNode jetton = jettonAction.putObject("JettonTransfer");
+        jetton.put("amount", "not-a-number");
+        jetton.put("comment", "pay-bad");
+        jetton.putObject("jetton").put("address", "0:" + "ee".repeat(32));
+
+        ObjectNode valid = events.addObject();
+        valid.put("event_id", "evt-ok");
+        valid.put("timestamp", 4001L);
+        valid.put("lt", 801L);
+        ObjectNode ton = valid.putArray("actions").addObject();
+        ton.put("type", "TonTransfer");
+        ton.put("status", "ok");
+        ObjectNode transfer = ton.putObject("TonTransfer");
+        transfer.put("amount", "1000000000");
+        transfer.put("comment", "pay-ok");
+
+        List<IncomingPayment> payments = EventParser.parse(body);
+        assertEquals(2, payments.size());
+        assertNull(payments.get(0).amount());
+        assertEquals("pay-ok", payments.get(1).comment());
+        assertEquals(new java.math.BigInteger("1000000000"), payments.get(1).amount());
     }
 }

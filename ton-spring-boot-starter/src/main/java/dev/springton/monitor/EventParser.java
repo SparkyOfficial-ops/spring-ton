@@ -69,8 +69,8 @@ public final class EventParser {
                     null,
                     null,
                     null);
-            case "JettonTransfer" -> jetton(eventId, txHash, logicalTime, timestamp, inProgress, scam, status, body, text(body, "amount"));
-            case "FlawedJettonTransfer" -> jetton(eventId, txHash, logicalTime, timestamp, inProgress, scam, status, body, text(body, "received_amount"));
+            case "JettonTransfer" -> jetton(eventId, txHash, logicalTime, timestamp, inProgress, scam, status, body, integer(body.get("amount")));
+            case "FlawedJettonTransfer" -> jetton(eventId, txHash, logicalTime, timestamp, inProgress, scam, status, body, integer(body.get("received_amount")));
             default -> null;
         };
     }
@@ -83,7 +83,7 @@ public final class EventParser {
                                           boolean scam,
                                           String status,
                                           JsonNode body,
-                                          String amount) {
+                                          BigInteger amount) {
         JsonNode jetton = body.get("jetton");
         Integer decimals = null;
         if (jetton != null && jetton.has("decimals") && jetton.get("decimals").canConvertToInt()) {
@@ -98,7 +98,7 @@ public final class EventParser {
                 scam,
                 status,
                 IncomingPayment.Kind.JETTON,
-                amount == null ? null : new BigInteger(amount),
+                amount,
                 text(body, "comment"),
                 address(body.get("sender")),
                 address(body.get("recipient")),
@@ -115,15 +115,24 @@ public final class EventParser {
         return null;
     }
 
+    /**
+     * Parses a base-unit amount. A malformed field becomes {@code null} so one bad action
+     * does not abort the rest of the events page.
+     */
     private static BigInteger integer(JsonNode node) {
         if (node == null || node.isNull() || node.isMissingNode()) {
             return null;
         }
-        if (node.isTextual()) {
-            return new BigInteger(node.asText());
-        }
-        if (node.isNumber()) {
-            return node.bigIntegerValue();
+        try {
+            if (node.isTextual()) {
+                String text = node.asText().trim();
+                return text.isEmpty() ? null : new BigInteger(text);
+            }
+            if (node.isNumber()) {
+                return node.bigIntegerValue();
+            }
+        } catch (NumberFormatException | ArithmeticException e) {
+            return null;
         }
         return null;
     }
