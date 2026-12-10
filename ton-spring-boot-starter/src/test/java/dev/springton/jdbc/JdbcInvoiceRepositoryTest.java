@@ -17,6 +17,7 @@ import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JdbcInvoiceRepositoryTest {
@@ -34,7 +35,14 @@ class JdbcInvoiceRepositoryTest {
             JdbcInvoiceRepository first = new JdbcInvoiceRepository(database);
             DefaultTonPaymentService service = new DefaultTonPaymentService(properties, first, Clock.systemUTC());
             Invoice created = service.createInvoice(new BigDecimal("15"), Currency.USDT, "order_777");
+            assertSame(created, first.findByMemo(created.getMemo()).orElseThrow());
+            assertEquals(1, first.cachedInvoiceCount());
             assertTrue(first.markPaid(created, "tx-1", "evt-1", "0:" + "11".repeat(32), Instant.parse("2026-11-05T12:00:00Z")));
+            assertEquals(InvoiceStatus.PAID, created.getStatus());
+            assertEquals(0, first.cachedInvoiceCount());
+            Invoice reread = first.findByMemo(created.getMemo()).orElseThrow();
+            assertEquals(InvoiceStatus.PAID, reread.getStatus());
+            assertEquals(0, first.cachedInvoiceCount());
             assertFalse(first.markPaid(created, "tx-2", "evt-2", "0:" + "22".repeat(32), Instant.parse("2026-11-05T12:05:00Z")));
 
             JdbcInvoiceRepository restarted = new JdbcInvoiceRepository(database);

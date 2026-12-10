@@ -19,7 +19,8 @@ import java.util.concurrent.ConcurrentMap;
 
 /**
  * Stores invoices in the application's database. A second process start reads the same rows.
- * Instances created in this process are reused, so {@link Invoice#getStatus()} on a held reference follows the payment.
+ * Open invoices created in this process are reused, so {@link Invoice#getStatus()} on a held reference follows the payment.
+ * Paid invoices leave the in-process map: each one keeps a QR image, and archival never deletes paid rows.
  */
 public class JdbcInvoiceRepository implements InvoiceRepository {
 
@@ -60,6 +61,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
             """;
 
     private final JdbcTemplate jdbc;
+    /** Open invoices only. Paid rows stay in the table and are loaded from it on demand. */
     private final ConcurrentMap<String, Invoice> byMemo = new ConcurrentHashMap<>();
 
     public JdbcInvoiceRepository(DataSource dataSource) {
@@ -98,13 +100,21 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
         if (cached != null) {
             return Optional.of(cached);
         }
-        List<Invoice> rows = jdbc.query(SELECT + " WHERE memo = ?", this::mapRow, memo);
-        if (rows.isEmpty()) {
-            return Optional.empty();
+        Invoice loaded = selectByMemo(memo);
+        if (loaded == null || loaded.isPaid()) {
+            return Optional.ofNullable(loaded);
         }
-        Invoice loaded = rows.get(0);
         Invoice shared = byMemo.putIfAbsent(loaded.getMemo(), loaded);
-        return Optional.of(shared == null ? loaded : shared);
+        if (shared != null) {
+            return Optional.of(shared);
+        }
+        // markPaid may have committed between the SELECT and this insert. Drop the stale
+        // unpaid copy and return the row that is actually stored.
+        if (loaded.isPaid() || paidInDatabase(memo)) {
+            byMemo.remove(memo, loaded);
+            return Optional.ofNullable(selectByMemo(memo));
+        }
+        return Optional.of(loaded);
     }
 
     @Override
@@ -135,8 +145,33 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
         if (updated != 1) {
             return false;
         }
-        byMemo.put(invoice.getMemo(), invoice);
-        return invoice.markPaid(txHash, eventId, senderAddress, paidAt);
+        Invoice cached = byMemo.remove(invoice.getMemo());
+        boolean settled = false;
+        if (cached != null) {
+            settled = cached.markPaid(txHash, eventId, senderAddress, paidAt);
+        }
+        if (cached != invoice) {
+            settled = invoice.markPaid(txHash, eventId, senderAddress, paidAt) || settled;
+        }
+        return settled;
+    }
+
+    /** Visible to tests. Counts open invoices kept in this process, not rows in the table. */
+    int cachedInvoiceCount() {
+        return byMemo.size();
+    }
+
+    private Invoice selectByMemo(String memo) {
+        List<Invoice> rows = jdbc.query(SELECT + " WHERE memo = ?", this::mapRow, memo);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    private boolean paidInDatabase(String memo) {
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM ton_invoice WHERE memo = ? AND paid_at IS NOT NULL",
+                Integer.class,
+                memo);
+        return count != null && count > 0;
     }
 
     @Override
