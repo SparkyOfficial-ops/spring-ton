@@ -79,6 +79,10 @@ public class TonPaymentProperties {
      */
     private boolean listenerEnabled = true;
 
+    /**
+     * {@link ListenerMode#POLL} by default, every {@link #pollInterval}.
+     * {@link ListenerMode#WEBSOCKET} wakes the same check as soon as TonAPI sees a transfer and still polls.
+     */
     private ListenerMode listener = ListenerMode.POLL;
 
     /**

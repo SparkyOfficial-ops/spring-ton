@@ -182,17 +182,22 @@
   <span class="kw">network</span>: <span class="str">mainnet</span>          <span class="cmt"># mainnet | testnet</span>
 
   <span class="cmt"># ── Listener ─────────────────────────────────────────</span>
-  <span class="kw">listener</span>: <span class="str">websocket</span>      <span class="cmt"># websocket | poll</span>
-  <span class="kw">poll-interval</span>: <span class="str">5s</span>        <span class="cmt"># used as fallback even in websocket mode</span>
+  <span class="kw">listener</span>: <span class="str">poll</span>           <span class="cmt"># poll | websocket</span>
+  <span class="kw">poll-interval</span>: <span class="str">5s</span>        <span class="cmt"># websocket mode still polls, so a dropped socket is not a lost payment</span>
   <span class="kw">listener-enabled</span>: <span class="kw">true</span>
 
   <span class="cmt"># ── Invoice behaviour ────────────────────────────────</span>
   <span class="kw">invoice-ttl</span>: <span class="str">30m</span>
+  <span class="kw">expiry-grace</span>: <span class="str">3m</span>       <span class="cmt"># getStatus() is EXPIRED; createInvoice still returns this bill</span>
   <span class="kw">accept-overpayment</span>: <span class="kw">false</span> <span class="cmt"># true counts transfers larger than the invoice amount</span>
 
   <span class="cmt"># ── Storage ──────────────────────────────────────────</span>
   <span class="kw">repository</span>: <span class="str">auto</span>          <span class="cmt"># auto | memory | jdbc</span>
   <span class="cmt"># auto = jdbc if DataSource present, else memory</span></code></pre>
+        </div>
+        <div class="notice yellow" style="margin-top:14px;">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="#b88c10"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 10.5h-1.5v-5h1.5v5zm0-6.5h-1.5V3.5h1.5V5z"/></svg>
+          <span>The default listener is <code>poll</code>. Set <code>ton.listener: websocket</code> when a payment should wake the check immediately. After <code>invoice-ttl</code>, <code>getStatus()</code> is <code>EXPIRED</code>, but <code>createInvoice</code> still returns that bill for <code>expiry-grace</code>. Hide the pay button on <code>EXPIRED</code>; a transfer already in flight can still settle during the grace window.</span>
         </div>
       </div>
     </div>

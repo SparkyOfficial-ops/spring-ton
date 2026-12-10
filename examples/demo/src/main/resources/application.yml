@@ -15,4 +15,6 @@ ton:
   accepted-assets:
     - TON
     - USDT
+  # poll is the starter default. websocket wakes the check as soon as TonAPI sees a transfer.
+  listener: websocket
   poll-interval: 5s

@@ -223,9 +223,10 @@ dependencyResolutionManagement {
 
   <span class="cmt"># Optional — defaults shown</span>
   <span class="kw">network</span>: <span class="str">mainnet</span>          <span class="cmt"># mainnet | testnet</span>
-  <span class="kw">listener</span>: <span class="str">websocket</span>      <span class="cmt"># websocket | poll</span>
+  <span class="kw">listener</span>: <span class="str">poll</span>           <span class="cmt"># poll | websocket</span>
   <span class="kw">poll-interval</span>: <span class="str">5s</span>
   <span class="kw">invoice-ttl</span>: <span class="str">30m</span>
+  <span class="kw">expiry-grace</span>: <span class="str">3m</span>        <span class="cmt"># late payment window; getStatus() is already EXPIRED</span>
   <span class="kw">accept-overpayment</span>: <span class="kw">false</span>
   <span class="kw">repository</span>: <span class="str">auto</span>          <span class="cmt"># auto | memory | jdbc</span>
   <span class="kw">listener-enabled</span>: <span class="kw">true</span></code></pre>

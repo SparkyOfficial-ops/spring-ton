@@ -266,7 +266,7 @@
             <code id="memo"></code>
           </div>
           <img class="qr" id="qr" alt="QR счёта">
-          <div class="actions">
+          <div class="actions" id="pay-actions">
             <a id="link" href="#">Открыть в Tonkeeper</a>
             <button class="ghost" id="copy" type="button">Скопировать комментарий</button>
           </div>
@@ -363,9 +363,17 @@
       const link = document.querySelector("#link");
       link.href = invoice.tonkeeperLink;
       document.querySelector("#qr").src = invoice.qrDataUri;
-      document.querySelector("#watch").textContent = invoice.status === "PAID"
-          ? "Оплата получена. Заказ можно выдавать."
-          : "Проверяем оплату каждые 3 секунды.";
+      const payable = invoice.status === "PENDING";
+      document.querySelector("#qr").hidden = !payable;
+      document.querySelector("#pay-actions").hidden = !payable;
+      const watch = document.querySelector("#watch");
+      if (invoice.status === "PAID") {
+        watch.textContent = "Оплата получена. Заказ можно выдавать.";
+      } else if (invoice.status === "EXPIRED") {
+        watch.textContent = "Срок счёта истёк. Ссылка на оплату скрыта. Если перевод уже ушёл из кошелька, сервер ещё может засчитать его.";
+      } else {
+        watch.textContent = "Проверяем оплату каждые 3 секунды.";
+      }
       document.querySelector("#result").scrollIntoView({ block: "nearest" });
     }
   </script>
