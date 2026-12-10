@@ -157,16 +157,15 @@ public class TonPaymentMonitor implements SmartLifecycle {
             }
             apply(ready(payments));
             advanceCursor(payments);
-            long oldestTime = Long.MAX_VALUE;
-            long oldestLt = Long.MAX_VALUE;
-            for (IncomingPayment payment : payments) {
-                oldestTime = Math.min(oldestTime, payment.timestamp());
-                oldestLt = Math.min(oldestLt, payment.logicalTime());
-            }
+            // Page forward from the raw event list. payments is empty when the page is
+            // only deploys, withdrawals, NFT moves or swaps, and a cursor taken from it
+            // would stay at Long.MAX_VALUE and reread the newest page forever.
+            long oldestTime = oldestTimestamp(body);
+            long oldestLt = oldestLogicalTime(body);
             if (rawEventCount < PAGE_SIZE || oldestTime < cutoff) {
                 break;
             }
-            if (before != null && oldestLt >= before) {
+            if (oldestLt == Long.MAX_VALUE || (before != null && oldestLt >= before)) {
                 break;
             }
             before = oldestLt;
@@ -175,11 +174,59 @@ public class TonPaymentMonitor implements SmartLifecycle {
 
     /** Returns the number of events in the TonAPI response body, regardless of their action type. */
     static int rawEventCount(JsonNode body) {
+        JsonNode events = events(body);
+        return events == null ? 0 : events.size();
+    }
+
+    /** Smallest {@code timestamp} on the page, or {@link Long#MAX_VALUE} when none is present. */
+    static long oldestTimestamp(JsonNode body) {
+        return oldestNumber(body, "timestamp");
+    }
+
+    /** Smallest {@code lt} on the page, or {@link Long#MAX_VALUE} when none is present. */
+    static long oldestLogicalTime(JsonNode body) {
+        return oldestNumber(body, "lt");
+    }
+
+    private static long oldestNumber(JsonNode body, String field) {
+        JsonNode events = events(body);
+        long oldest = Long.MAX_VALUE;
+        if (events == null) {
+            return oldest;
+        }
+        for (JsonNode event : events) {
+            JsonNode value = event.get(field);
+            if (value == null || value.isNull()) {
+                continue;
+            }
+            Long parsed = longValue(value);
+            if (parsed != null) {
+                oldest = Math.min(oldest, parsed);
+            }
+        }
+        return oldest;
+    }
+
+    private static Long longValue(JsonNode value) {
+        if (value.isNumber()) {
+            return value.asLong();
+        }
+        if (value.isTextual()) {
+            try {
+                return Long.parseLong(value.asText().trim());
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static JsonNode events(JsonNode body) {
         if (body == null) {
-            return 0;
+            return null;
         }
         JsonNode events = body.get("events");
-        return (events != null && events.isArray()) ? events.size() : 0;
+        return (events != null && events.isArray()) ? events : null;
     }
 
     private void consume(JsonNode body) {
