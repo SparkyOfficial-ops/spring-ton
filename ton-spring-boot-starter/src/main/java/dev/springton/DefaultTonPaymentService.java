@@ -42,7 +42,7 @@ public class DefaultTonPaymentService implements TonPaymentService {
             throw new TonPaymentException("ton.merchant-wallet is required");
         }
         this.merchant = TonAddress.parse(properties.getMerchantWallet());
-        TonAddress usdt = KnownAssets.usdtMaster(properties.getNetwork(), properties.getUsdtMaster());
+        TonAddress usdt = KnownAssets.usdtMaster(properties.getNetwork() == Network.TESTNET, properties.getUsdtMaster());
         this.links = new PaymentLinks(merchant, usdt, properties.getNetwork() == Network.TESTNET);
     }
 

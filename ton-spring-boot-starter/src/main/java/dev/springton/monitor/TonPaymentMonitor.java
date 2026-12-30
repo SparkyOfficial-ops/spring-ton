@@ -5,6 +5,7 @@ import dev.springton.Currency;
 import dev.springton.Invoice;
 import dev.springton.InvoiceRepository;
 import dev.springton.ListenerMode;
+import dev.springton.Network;
 import dev.springton.TonPaymentProperties;
 import dev.springton.TonPaymentSuccessEvent;
 import dev.springton.address.KnownAssets;
@@ -58,7 +59,7 @@ public class TonPaymentMonitor implements SmartLifecycle {
         this.publisher = publisher;
         this.clock = clock;
         this.merchant = TonAddress.parse(properties.getMerchantWallet());
-        this.usdtMaster = KnownAssets.usdtMaster(properties.getNetwork(), properties.getUsdtMaster());
+        this.usdtMaster = KnownAssets.usdtMaster(properties.getNetwork() == Network.TESTNET, properties.getUsdtMaster());
         this.acceptsUsdt = properties.getAcceptedAssets() != null && properties.getAcceptedAssets().contains(Currency.USDT);
     }
 

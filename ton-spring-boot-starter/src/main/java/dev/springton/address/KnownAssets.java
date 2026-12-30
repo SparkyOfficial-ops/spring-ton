@@ -1,7 +1,5 @@
 package dev.springton.address;
 
-import dev.springton.Network;
-
 /**
  * Official jetton masters. Identity is the address. A token named USDT at any other address is a different asset.
  */
@@ -13,10 +11,10 @@ public final class KnownAssets {
     private KnownAssets() {
     }
 
-    public static TonAddress usdtMaster(Network network, String override) {
+    public static TonAddress usdtMaster(boolean testnet, String override) {
         if (override != null && !override.isBlank()) {
             return TonAddress.parse(override);
         }
-        return TonAddress.parse(network == Network.TESTNET ? USDT_TESTNET : USDT_MAINNET);
+        return TonAddress.parse(testnet ? USDT_TESTNET : USDT_MAINNET);
     }
 }
