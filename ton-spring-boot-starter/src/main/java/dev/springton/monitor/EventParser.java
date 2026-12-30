@@ -2,12 +2,16 @@ package dev.springton.monitor;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import dev.springton.address.TonAddress;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 
 public final class EventParser {
+
+    private static final Logger log = LoggerFactory.getLogger(EventParser.class);
 
     private EventParser() {
     }
@@ -132,6 +136,7 @@ public final class EventParser {
                 return node.bigIntegerValue();
             }
         } catch (NumberFormatException | ArithmeticException e) {
+            log.debug("Ignoring a malformed base-unit amount", e);
             return null;
         }
         return null;
@@ -148,6 +153,7 @@ public final class EventParser {
         try {
             return TonAddress.parse(value);
         } catch (RuntimeException e) {
+            log.debug("Ignoring an invalid TON address: {}", value, e);
             return null;
         }
     }

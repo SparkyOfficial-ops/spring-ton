@@ -148,7 +148,7 @@ public final class TonApiWebSocket implements WebSocket.Listener {
             JsonNode node = objectMapper.readTree(message);
             return node.hasNonNull("method");
         } catch (Exception e) {
-            log.debug("Ignored a websocket frame that is not JSON");
+            log.debug("Ignored a websocket frame that is not JSON", e);
             return false;
         }
     }
