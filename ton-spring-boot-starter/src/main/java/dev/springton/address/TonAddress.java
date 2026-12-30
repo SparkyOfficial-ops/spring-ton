@@ -1,5 +1,7 @@
 package dev.springton.address;
 
+import dev.springton.internal.Hex;
+
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Locale;
@@ -43,7 +45,7 @@ public final class TonAddress {
     }
 
     public String toRaw() {
-        return workchain + ":" + toHex(hash);
+        return workchain + ":" + Hex.encode(hash);
     }
 
     /**
@@ -156,16 +158,5 @@ public final class TonAddress {
             bytes[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
         }
         return bytes;
-    }
-
-    private static String toHex(byte[] bytes) {
-        char[] digits = new char[bytes.length * 2];
-        char[] alphabet = "0123456789abcdef".toCharArray();
-        for (int i = 0; i < bytes.length; i++) {
-            int value = bytes[i] & 0xFF;
-            digits[i * 2] = alphabet[value >>> 4];
-            digits[i * 2 + 1] = alphabet[value & 0x0F];
-        }
-        return new String(digits);
     }
 }
