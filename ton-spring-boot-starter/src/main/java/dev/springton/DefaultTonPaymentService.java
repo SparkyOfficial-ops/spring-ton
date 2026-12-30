@@ -2,8 +2,6 @@ package dev.springton;
 
 import dev.springton.address.KnownAssets;
 import dev.springton.address.TonAddress;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -14,8 +12,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class DefaultTonPaymentService implements TonPaymentService {
-
-    private static final Logger log = LoggerFactory.getLogger(DefaultTonPaymentService.class);
 
     /*
      * LOCKING NOTE
