@@ -23,8 +23,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class TonPaymentMonitor implements SmartLifecycle {
 
@@ -47,6 +49,7 @@ public class TonPaymentMonitor implements SmartLifecycle {
     private boolean bootstrapped;
     private long cursor = -1;
     private volatile boolean running;
+    private final AtomicBoolean checkQueued = new AtomicBoolean();
 
     public TonPaymentMonitor(TonPaymentProperties properties,
                              TonApiClient client,
@@ -110,7 +113,17 @@ public class TonPaymentMonitor implements SmartLifecycle {
         if (!running || current == null || current.isShutdown()) {
             return;
         }
-        current.execute(this::checkQuietly);
+        if (!checkQueued.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            current.execute(() -> {
+                checkQueued.set(false);
+                checkQuietly();
+            });
+        } catch (RejectedExecutionException e) {
+            checkQueued.set(false);
+        }
     }
 
     private void checkQuietly() {
@@ -125,7 +138,12 @@ public class TonPaymentMonitor implements SmartLifecycle {
     }
 
     private void reconcile() {
-        ensureUsdtWallet();
+        try {
+            ensureUsdtWallet();
+        } catch (Exception e) {
+            log.warn("Could not resolve the merchant USDT wallet, TON payments continue: {}", e.toString());
+            log.debug("Could not resolve the merchant USDT wallet", e);
+        }
         if (!bootstrapped) {
             backfill();
             bootstrapped = true;
@@ -135,7 +153,35 @@ public class TonPaymentMonitor implements SmartLifecycle {
             consume(client.getEvents(merchant.toRaw(), null, null, "desc", PAGE_SIZE));
             return;
         }
-        consume(client.getEvents(merchant.toRaw(), cursor, null, "asc", PAGE_SIZE));
+        long after = cursor;
+        long highestSeen = cursor;
+        Long heldRevisit = null;
+        while (true) {
+            JsonNode body = client.getEvents(merchant.toRaw(), after, null, "asc", PAGE_SIZE);
+            int rawCount = rawEventCount(body);
+            if (rawCount == 0) {
+                break;
+            }
+            List<IncomingPayment> payments = EventParser.parse(body);
+            apply(ready(payments));
+            long pageHighest = highestLogicalTime(body);
+            highestSeen = Math.max(highestSeen, pageHighest);
+            for (IncomingPayment payment : payments) {
+                highestSeen = Math.max(highestSeen, payment.logicalTime());
+            }
+            Long pageRevisit = revisitOf(payments);
+            if (pageRevisit != null) {
+                heldRevisit = heldRevisit == null ? pageRevisit : Math.min(heldRevisit, pageRevisit);
+            }
+            applyCursor(highestSeen, heldRevisit);
+            if (rawCount < PAGE_SIZE) {
+                break;
+            }
+            if (pageHighest == Long.MIN_VALUE || pageHighest <= after) {
+                break;
+            }
+            after = pageHighest;
+        }
     }
 
     private void backfill() {
@@ -157,7 +203,7 @@ public class TonPaymentMonitor implements SmartLifecycle {
                 break;
             }
             apply(ready(payments));
-            advanceCursor(payments);
+            advanceCursor(payments, highestLogicalTime(body));
             // Page forward from the raw event list. payments is empty when the page is
             // only deploys, withdrawals, NFT moves or swaps, and a cursor taken from it
             // would stay at Long.MAX_VALUE and reread the newest page forever.
@@ -187,6 +233,26 @@ public class TonPaymentMonitor implements SmartLifecycle {
     /** Smallest {@code lt} on the page, or {@link Long#MAX_VALUE} when none is present. */
     static long oldestLogicalTime(JsonNode body) {
         return oldestNumber(body, "lt");
+    }
+
+    /** Largest {@code lt} on the page, or {@link Long#MIN_VALUE} when none is present. */
+    static long highestLogicalTime(JsonNode body) {
+        JsonNode events = events(body);
+        long highest = Long.MIN_VALUE;
+        if (events == null) {
+            return highest;
+        }
+        for (JsonNode event : events) {
+            JsonNode value = event.get("lt");
+            if (value == null || value.isNull()) {
+                continue;
+            }
+            Long parsed = longValue(value);
+            if (parsed != null) {
+                highest = Math.max(highest, parsed);
+            }
+        }
+        return highest;
     }
 
     private static long oldestNumber(JsonNode body, String field) {
@@ -233,7 +299,7 @@ public class TonPaymentMonitor implements SmartLifecycle {
     private void consume(JsonNode body) {
         List<IncomingPayment> payments = EventParser.parse(body);
         apply(ready(payments));
-        advanceCursor(payments);
+        advanceCursor(payments, highestLogicalTime(body));
     }
 
     private List<IncomingPayment> ready(List<IncomingPayment> payments) {
@@ -249,18 +315,27 @@ public class TonPaymentMonitor implements SmartLifecycle {
         return ready;
     }
 
-    private void advanceCursor(List<IncomingPayment> payments) {
+    private void advanceCursor(List<IncomingPayment> payments, long rawHighest) {
+        long highest = Math.max(cursor, rawHighest);
+        for (IncomingPayment payment : payments) {
+            highest = Math.max(highest, payment.logicalTime());
+        }
+        applyCursor(highest, revisitOf(payments));
+    }
+
+    private Long revisitOf(List<IncomingPayment> payments) {
         boolean holdJettons = acceptsUsdt && usdtWallet == null;
         Long revisit = null;
-        long highest = cursor;
         for (IncomingPayment payment : payments) {
             boolean hold = payment.inProgress() || (holdJettons && payment.kind() == IncomingPayment.Kind.JETTON);
             if (hold) {
                 revisit = revisit == null ? payment.logicalTime() : Math.min(revisit, payment.logicalTime());
-            } else if (payment.logicalTime() > highest) {
-                highest = payment.logicalTime();
             }
         }
+        return revisit;
+    }
+
+    private void applyCursor(long highest, Long revisit) {
         if (revisit != null) {
             long held = revisit - 1;
             cursor = highest >= 0 ? Math.min(highest, held) : held;
