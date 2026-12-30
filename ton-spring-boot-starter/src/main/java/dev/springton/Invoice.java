@@ -2,6 +2,7 @@ package dev.springton;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
@@ -20,10 +21,11 @@ public final class Invoice {
     private final String memo;
     private final String paymentLink;
     private final String tonkeeperLink;
-    private final byte[] qrPng;
-    private final String qrDataUri;
+    private byte[] qrPng;
+    private String qrDataUri;
     private final Instant createdAt;
     private final Instant expiresAt;
+    private final Clock clock;
 
     private String txHash;
     private String eventId;
@@ -31,7 +33,7 @@ public final class Invoice {
     private Instant paidAt;
 
     /**
-     * Rebuilds an invoice loaded from a store. The QR is generated again from {@code paymentLink}.
+     * Rebuilds an invoice loaded from a store. The QR is generated lazily from {@code paymentLink} when requested.
      */
     public static Invoice restore(String id,
                                   String orderId,
@@ -47,8 +49,30 @@ public final class Invoice {
                                   String eventId,
                                   String senderAddress,
                                   Instant paidAt) {
-        byte[] qr = QrCodes.png(paymentLink);
-        Invoice invoice = new Invoice(id, orderId, amount, amountUnits, currency, memo, paymentLink, tonkeeperLink, qr, QrCodes.dataUri(qr), createdAt, expiresAt);
+        return restore(id, orderId, amount, amountUnits, currency, memo, paymentLink, tonkeeperLink,
+                createdAt, expiresAt, txHash, eventId, senderAddress, paidAt, Clock.systemUTC());
+    }
+
+    /**
+     * Rebuilds an invoice loaded from a store using the supplied clock. The QR is generated lazily.
+     */
+    public static Invoice restore(String id,
+                                  String orderId,
+                                  BigDecimal amount,
+                                  BigInteger amountUnits,
+                                  Currency currency,
+                                  String memo,
+                                  String paymentLink,
+                                  String tonkeeperLink,
+                                  Instant createdAt,
+                                  Instant expiresAt,
+                                  String txHash,
+                                  String eventId,
+                                  String senderAddress,
+                                  Instant paidAt,
+                                  Clock clock) {
+        Invoice invoice = new Invoice(id, orderId, amount, amountUnits, currency, memo, paymentLink, tonkeeperLink,
+                null, null, createdAt, expiresAt, clock == null ? Clock.systemUTC() : clock);
         if (paidAt != null) {
             invoice.markPaid(txHash, eventId, senderAddress, paidAt);
         }
@@ -67,6 +91,23 @@ public final class Invoice {
             String qrDataUri,
             Instant createdAt,
             Instant expiresAt) {
+        this(id, orderId, amount, amountUnits, currency, memo, paymentLink, tonkeeperLink,
+                qrPng, qrDataUri, createdAt, expiresAt, Clock.systemUTC());
+    }
+
+    Invoice(String id,
+            String orderId,
+            BigDecimal amount,
+            BigInteger amountUnits,
+            Currency currency,
+            String memo,
+            String paymentLink,
+            String tonkeeperLink,
+            byte[] qrPng,
+            String qrDataUri,
+            Instant createdAt,
+            Instant expiresAt,
+            Clock clock) {
         this.id = id;
         this.orderId = orderId;
         this.amount = amount;
@@ -79,6 +120,7 @@ public final class Invoice {
         this.qrDataUri = qrDataUri;
         this.createdAt = createdAt;
         this.expiresAt = expiresAt;
+        this.clock = clock == null ? Clock.systemUTC() : clock;
     }
 
     public String getId() {
@@ -114,11 +156,27 @@ public final class Invoice {
     }
 
     public byte[] getQrPng() {
+        ensureQr();
         return qrPng.clone();
     }
 
     public String getQrDataUri() {
+        ensureQr();
         return qrDataUri;
+    }
+
+    private void ensureQr() {
+        if (qrPng != null && qrDataUri != null) {
+            return;
+        }
+        synchronized (this) {
+            if (qrPng == null) {
+                qrPng = QrCodes.png(paymentLink);
+            }
+            if (qrDataUri == null) {
+                qrDataUri = QrCodes.dataUri(qrPng);
+            }
+        }
     }
 
     public Instant getCreatedAt() {
@@ -133,7 +191,7 @@ public final class Invoice {
         if (paidAt != null) {
             return InvoiceStatus.PAID;
         }
-        if (Instant.now().isAfter(expiresAt)) {
+        if (Instant.now(clock).isAfter(expiresAt)) {
             return InvoiceStatus.EXPIRED;
         }
         return InvoiceStatus.PENDING;

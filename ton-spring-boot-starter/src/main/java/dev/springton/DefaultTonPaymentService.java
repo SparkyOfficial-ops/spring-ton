@@ -8,6 +8,7 @@ import java.math.BigInteger;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -65,13 +66,15 @@ public class DefaultTonPaymentService implements TonPaymentService {
 
     // Caller must hold the lock on `repository`.
     private Invoice createInvoiceLocked(String orderId, BigDecimal amount, Currency currency, BigInteger units) {
-        for (Invoice existing : repository.findByOrderId(orderId)) {
+        Instant now = clock.instant();
+        List<Invoice> existingInvoices = repository.findByOrderId(orderId);
+        for (Invoice existing : existingInvoices) {
             if (existing.isPaid()) {
                 throw new TonPaymentException("Order " + orderId + " is already paid");
             }
         }
-        Optional<Invoice> open = repository.findByOrderId(orderId).stream()
-                .filter(invoice -> invoice.acceptsPaymentAt(clock.instant(), properties.getClockSkew(), properties.getExpiryGrace()))
+        Optional<Invoice> open = existingInvoices.stream()
+                .filter(invoice -> !invoice.isPaid() && !now.isAfter(invoice.getExpiresAt()))
                 .max(Comparator.comparing(Invoice::getCreatedAt));
         if (open.isPresent()) {
             Invoice invoice = open.get();
@@ -80,11 +83,10 @@ public class DefaultTonPaymentService implements TonPaymentService {
             }
             return invoice;
         }
-        Instant createdAt = clock.instant();
+        Instant createdAt = now;
         String memo = memos.next(repository::memoExists);
         String paymentLink = links.tonLink(currency, units, memo);
         String tonkeeperLink = links.tonkeeperLink(currency, units, memo);
-        byte[] qr = QrCodes.png(paymentLink);
         Invoice invoice = new Invoice(
                 UUID.randomUUID().toString(),
                 orderId,
@@ -94,10 +96,11 @@ public class DefaultTonPaymentService implements TonPaymentService {
                 memo,
                 paymentLink,
                 tonkeeperLink,
-                qr,
-                QrCodes.dataUri(qr),
+                null,
+                null,
                 createdAt,
-                createdAt.plus(properties.getInvoiceTtl()));
+                createdAt.plus(properties.getInvoiceTtl()),
+                clock);
         repository.save(invoice);
         return invoice;
     }

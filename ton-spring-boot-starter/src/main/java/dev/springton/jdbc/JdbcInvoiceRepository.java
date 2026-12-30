@@ -11,18 +11,23 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 
 /**
  * Stores invoices in the application's database. A second process start reads the same rows.
  * Open invoices created in this process are reused, so {@link Invoice#getStatus()} on a held reference follows the payment.
- * Paid invoices leave the in-process map: each one keeps a QR image, and archival never deletes paid rows.
+ * Paid and expired invoices leave the in-process map: each one keeps a QR image, and archival never deletes paid rows.
  */
 public class JdbcInvoiceRepository implements InvoiceRepository {
+
+    private static final int MAX_CACHED_INVOICES = 10_000;
 
     private static final String CREATE_TABLE = """
             CREATE TABLE IF NOT EXISTS ton_invoice (
@@ -61,11 +66,17 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
             """;
 
     private final JdbcTemplate jdbc;
-    /** Open invoices only. Paid rows stay in the table and are loaded from it on demand. */
-    private final ConcurrentMap<String, Invoice> byMemo = new ConcurrentHashMap<>();
+    private final Clock clock;
+    /** Open, unexpired invoices only. Paid and expired rows are loaded from the table on demand. */
+    private final Map<String, Invoice> byMemo = new LinkedHashMap<>();
 
     public JdbcInvoiceRepository(DataSource dataSource) {
+        this(dataSource, Clock.systemUTC());
+    }
+
+    public JdbcInvoiceRepository(DataSource dataSource, Clock clock) {
         this.jdbc = new JdbcTemplate(dataSource);
+        this.clock = clock == null ? Clock.systemUTC() : clock;
         try {
             jdbc.execute(CREATE_TABLE);
             jdbc.execute(CREATE_ORDER_INDEX);
@@ -75,7 +86,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
     }
 
     @Override
-    public void save(Invoice invoice) {
+    public synchronized void save(Invoice invoice) {
         jdbc.update(INSERT,
                 invoice.getId(),
                 invoice.getOrderId(),
@@ -91,43 +102,65 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
                 invoice.getEventId(),
                 invoice.getSenderAddress(),
                 invoice.getPaidAt() == null ? null : invoice.getPaidAt().toEpochMilli());
-        byMemo.put(invoice.getMemo(), invoice);
+        Instant now = clock.instant();
+        pruneCache(now);
+        if (!invoice.isPaid() && !now.isAfter(invoice.getExpiresAt())) {
+            byMemo.put(invoice.getMemo(), invoice);
+            enforceLimit();
+        } else {
+            byMemo.remove(invoice.getMemo());
+        }
     }
 
     @Override
-    public Optional<Invoice> findByMemo(String memo) {
+    public synchronized Optional<Invoice> findByMemo(String memo) {
+        Instant now = clock.instant();
+        pruneCache(now);
         Invoice cached = byMemo.get(memo);
         if (cached != null) {
             return Optional.of(cached);
         }
         Invoice loaded = selectByMemo(memo);
-        if (loaded == null || loaded.isPaid()) {
+        if (loaded == null || loaded.isPaid() || now.isAfter(loaded.getExpiresAt())) {
             return Optional.ofNullable(loaded);
         }
-        Invoice shared = byMemo.putIfAbsent(loaded.getMemo(), loaded);
-        if (shared != null) {
-            return Optional.of(shared);
-        }
-        // markPaid may have committed between the SELECT and this insert. Drop the stale
-        // unpaid copy and return the row that is actually stored.
-        if (loaded.isPaid() || paidInDatabase(memo)) {
-            byMemo.remove(memo, loaded);
+        byMemo.put(memo, loaded);
+        // markPaid from another process may have committed between the SELECT and this insert.
+        // Drop the stale unpaid copy and return the row that is actually stored.
+        if (paidInDatabase(memo)) {
+            byMemo.remove(memo);
             return Optional.ofNullable(selectByMemo(memo));
         }
+        enforceLimit();
         return Optional.of(loaded);
     }
 
     @Override
-    public List<Invoice> findByOrderId(String orderId) {
-        List<String> memos = jdbc.query(
-                "SELECT memo FROM ton_invoice WHERE order_id = ? ORDER BY created_at",
-                (rs, row) -> rs.getString(1),
+    public synchronized List<Invoice> findByOrderId(String orderId) {
+        Instant now = clock.instant();
+        pruneCache(now);
+        List<Invoice> rows = jdbc.query(
+                SELECT + " WHERE order_id = ? ORDER BY created_at",
+                this::mapRow,
                 orderId);
-        return memos.stream().map(this::findByMemo).flatMap(Optional::stream).toList();
+        List<Invoice> result = new ArrayList<>(rows.size());
+        for (Invoice row : rows) {
+            Invoice cached = byMemo.get(row.getMemo());
+            if (cached != null && !row.isPaid()) {
+                result.add(cached);
+            } else if (!row.isPaid() && !now.isAfter(row.getExpiresAt())) {
+                byMemo.put(row.getMemo(), row);
+                result.add(row);
+            } else {
+                result.add(row);
+            }
+        }
+        enforceLimit();
+        return result;
     }
 
     @Override
-    public boolean memoExists(String memo) {
+    public synchronized boolean memoExists(String memo) {
         if (byMemo.containsKey(memo)) {
             return true;
         }
@@ -136,7 +169,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
     }
 
     @Override
-    public boolean markPaid(Invoice invoice, String txHash, String eventId, String senderAddress, Instant paidAt) {
+    public synchronized boolean markPaid(Invoice invoice, String txHash, String eventId, String senderAddress, Instant paidAt) {
         int updated = jdbc.update("""
                 UPDATE ton_invoice
                 SET tx_hash = ?, event_id = ?, sender_address = ?, paid_at = ?
@@ -157,7 +190,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
     }
 
     /** Visible to tests. Counts open invoices kept in this process, not rows in the table. */
-    int cachedInvoiceCount() {
+    synchronized int cachedInvoiceCount() {
         return byMemo.size();
     }
 
@@ -174,8 +207,26 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
         return count != null && count > 0;
     }
 
+    private void pruneCache(Instant now) {
+        byMemo.entrySet().removeIf(entry -> {
+            Invoice invoice = entry.getValue();
+            return invoice.isPaid() || now.isAfter(invoice.getExpiresAt());
+        });
+    }
+
+    private void enforceLimit() {
+        if (byMemo.size() <= MAX_CACHED_INVOICES) {
+            return;
+        }
+        Iterator<Map.Entry<String, Invoice>> iterator = byMemo.entrySet().iterator();
+        while (byMemo.size() > MAX_CACHED_INVOICES && iterator.hasNext()) {
+            iterator.next();
+            iterator.remove();
+        }
+    }
+
     @Override
-    public int deleteExpiredBefore(Instant cutoff) {
+    public synchronized int deleteExpiredBefore(Instant cutoff) {
         // Collect the memos of rows we are about to remove so the in-process cache stays consistent.
         List<String> memos = jdbc.query(
                 "SELECT memo FROM ton_invoice WHERE paid_at IS NULL AND expires_at < ?",
@@ -208,6 +259,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
                 rs.getString("tx_hash"),
                 rs.getString("event_id"),
                 rs.getString("sender_address"),
-                paidAt);
+                paidAt,
+                clock);
     }
 }
