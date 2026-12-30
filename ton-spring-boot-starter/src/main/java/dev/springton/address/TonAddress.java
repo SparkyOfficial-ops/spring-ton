@@ -98,6 +98,9 @@ public final class TonAddress {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Invalid TON address (bad workchain): " + value);
         }
+        if (workchain < Byte.MIN_VALUE || workchain > Byte.MAX_VALUE) {
+            throw new IllegalArgumentException("Invalid TON address (workchain out of range): " + value);
+        }
         String hex = value.substring(colon + 1).trim().toLowerCase(Locale.ROOT);
         if (hex.isEmpty()) {
             throw new IllegalArgumentException("Invalid TON address (empty hash part): " + value);

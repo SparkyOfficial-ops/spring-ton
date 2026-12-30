@@ -51,6 +51,12 @@ class InvoiceController {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", text));
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<Map<String, String>> badRequest(IllegalArgumentException exception) {
+        String message = exception.getMessage() == null ? "Invalid request" : exception.getMessage();
+        return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+
     @GetMapping("/api/orders/{orderId}")
     InvoiceView find(@PathVariable String orderId) {
         return payments.findByOrderId(orderId)

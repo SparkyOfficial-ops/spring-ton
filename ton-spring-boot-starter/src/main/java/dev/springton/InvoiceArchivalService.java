@@ -12,7 +12,7 @@ import java.time.temporal.ChronoUnit;
  * Periodically deletes unpaid invoices that have been expired for longer than
  * {@code ton.invoice-retention-days}. Paid invoices are never touched.
  *
- * <p>The job runs once a day (at midnight UTC by default). Set
+ * <p>The job runs once a day (at 00:05 UTC by default). Set
  * {@code ton.invoice-retention-days=0} to disable it.
  */
 public class InvoiceArchivalService {
