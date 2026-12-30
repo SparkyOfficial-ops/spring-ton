@@ -176,21 +176,6 @@ mvn -pl examples/demo spring-boot:run
 5. На телефоне с включённым testnet откройте ссылку Tonkeeper со страницы и подтвердите перевод. Комментарий уже подставлен, сумму не меняйте.
 6. В течение нескольких секунд статус на странице станет `PAID`, а в логе появится `Order ... is paid`. Остановите процесс и запустите снова: тот же `orderId` на странице по-прежнему `PAID`, потому что строка лежит в H2.
 
-## Публикация в Maven Central
-
-Выкладку делает владелец namespace. У `dev.springton` его нет, пока вы не подтвердите домен `springton.dev` или не смените `groupId` на тот, который Central вам уже проверил, обычно `io.github.<пользователь>`.
-
-1. Аккаунт и токен: https://central.sonatype.com. Токен — это пара username и password.
-2. В `~/.m2/settings.xml` сервер с id `central` и этой парой.
-3. В `ton-spring-boot-starter/pom.xml` поправьте `groupId`, `url` и `scm` на свой репозиторий. Central сверяет namespace с `groupId`.
-4. Нужны GPG-ключ (`gpg --full-generate-key`) и экспорт публичной части в https://keys.openpgp.org.
-5. Из корня репозитория:
-
-```bash
-mvn -pl ton-spring-boot-starter -am deploy -Prelease
-```
-
-Профиль `release` прикладывает sources и javadoc, подписывает артефакты и отправляет их через `central-publishing-maven-plugin`. Без токена и ключа команда остановится на подписи или на отказе портала. Это ожидаемо: секрет в репозиторий класть не нужно.
 
 ## Чего библиотека не делает
 
