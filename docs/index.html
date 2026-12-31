@@ -69,7 +69,7 @@
   <span class="pill"><b>TON</b> mainnet &amp; testnet</span>
   <span class="pill"><b>USDT</b> Tether on TON</span>
   <span class="pill"><b>Apache</b> 2.0 license</span>
-  <span class="pill"><b>v1.0.0</b> latest</span>
+  <span class="pill"><b>0.1.0</b> Maven Central</span>
 </div>
 
 <!-- PAGE BODY -->
@@ -103,9 +103,9 @@
           <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           GitHub
         </a></li>
-        <li><a href="https://jitpack.io/#SparkyOfficial-ops/spring-ton" target="_blank" rel="noopener">
+        <li><a href="https://central.sonatype.com/artifact/io.github.sparkyofficial-ops/ton-spring-boot-starter" target="_blank" rel="noopener">
           <svg width="11" height="11" viewBox="0 0 56 56" fill="none"><circle cx="28" cy="28" r="28" fill="#0098EA"/><path d="M37 18H19l9 20 9-20Z" fill="white"/></svg>
-          JitPack
+          Maven Central
         </a></li>
       </ul>
     </div>
@@ -143,10 +143,10 @@
         Project Info
       </div>
       <div class="sbox-info">
-        <p><strong>Version:</strong> v1.0.0</p>
+        <p><strong>Version:</strong> 0.1.0</p>
         <p><strong>License:</strong> Apache 2.0</p>
         <p><strong>Requires:</strong> Java 17+<br>Spring Boot 3.2+</p>
-        <p><strong>GroupId:</strong><br><code>com.github.SparkyOfficial-ops</code></p>
+        <p><strong>GroupId:</strong><br><code>io.github.sparkyofficial-ops</code></p>
         <p><strong>ArtifactId:</strong><br><code>ton-spring-boot-starter</code></p>
       </div>
     </div>
@@ -173,7 +173,7 @@
         </p>
         <div class="notice green" style="margin-top:14px;">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="#2d8f4e"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm3.78 5.78l-4.5 4.5a.75.75 0 01-1.06 0l-2-2 1.06-1.06L7 9.69l3.72-3.97 1.06 1.06z"/></svg>
-          <span>Ready in 3 steps: add JitPack repo, add dependency, set 3 YAML properties.</span>
+          <span>Ready in 2 steps: add the Maven Central dependency and set 3 YAML properties.</span>
         </div>
       </div>
     </div>
@@ -260,19 +260,11 @@
         <p>Add this to your <code>pom.xml</code> and you're ready:</p>
         <div class="code-wrap">
           <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          <pre><code><span class="cmt">&lt;!-- 1. JitPack repository --&gt;</span>
-<span class="xml-tag">&lt;repositories&gt;</span>
-  <span class="xml-tag">&lt;repository&gt;</span>
-    <span class="xml-tag">&lt;id&gt;</span>jitpack.io<span class="xml-tag">&lt;/id&gt;</span>
-    <span class="xml-tag">&lt;url&gt;</span>https://jitpack.io<span class="xml-tag">&lt;/url&gt;</span>
-  <span class="xml-tag">&lt;/repository&gt;</span>
-<span class="xml-tag">&lt;/repositories&gt;</span>
-
-<span class="cmt">&lt;!-- 2. Dependency --&gt;</span>
+          <pre><code><span class="cmt">&lt;!-- Maven Central --&gt;</span>
 <span class="xml-tag">&lt;dependency&gt;</span>
-  <span class="xml-tag">&lt;groupId&gt;</span>com.github.SparkyOfficial-ops<span class="xml-tag">&lt;/groupId&gt;</span>
+  <span class="xml-tag">&lt;groupId&gt;</span>io.github.sparkyofficial-ops<span class="xml-tag">&lt;/groupId&gt;</span>
   <span class="xml-tag">&lt;artifactId&gt;</span>ton-spring-boot-starter<span class="xml-tag">&lt;/artifactId&gt;</span>
-  <span class="xml-tag">&lt;version&gt;</span>v1.0.0<span class="xml-tag">&lt;/version&gt;</span>
+  <span class="xml-tag">&lt;version&gt;</span>0.1.0<span class="xml-tag">&lt;/version&gt;</span>
 <span class="xml-tag">&lt;/dependency&gt;</span></code></pre>
         </div>
         <p style="margin-top:14px;">
@@ -288,7 +280,7 @@
 <div id="footer">
   <strong>spring-ton</strong> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp;
   <a href="https://github.com/SparkyOfficial-ops/spring-ton" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp;
-  <a href="https://jitpack.io/#SparkyOfficial-ops/spring-ton/v1.0.0" target="_blank" rel="noopener">JitPack</a> &nbsp;·&nbsp;
+  <a href="https://central.sonatype.com/artifact/io.github.sparkyofficial-ops/ton-spring-boot-starter" target="_blank" rel="noopener">Maven Central</a> &nbsp;·&nbsp;
   <a href="https://github.com/SparkyOfficial-ops/spring-ton/releases" target="_blank" rel="noopener">Releases</a>
 </div>
 

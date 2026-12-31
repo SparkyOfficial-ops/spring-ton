@@ -219,8 +219,8 @@
     <span class="cmt">// called from HTTP thread and background listener thread</span>
 
     <span class="ann">@Override</span>
-    <span class="kw">public</span> <span class="cls">Invoice</span> save(<span class="cls">Invoice</span> invoice) {
-        <span class="kw">return</span> db.save(invoice);
+    <span class="kw">public void</span> save(<span class="cls">Invoice</span> invoice) {
+        db.save(invoice);
     }
 
     <span class="ann">@Override</span>
@@ -229,8 +229,24 @@
     }
 
     <span class="ann">@Override</span>
-    <span class="kw">public</span> <span class="cls">List</span>&lt;<span class="cls">Invoice</span>&gt; findAllOpen() {
-        <span class="kw">return</span> db.findByStatus(<span class="cls">InvoiceStatus</span>.OPEN);
+    <span class="kw">public</span> <span class="cls">List</span>&lt;<span class="cls">Invoice</span>&gt; findByOrderId(<span class="cls">String</span> orderId) {
+        <span class="kw">return</span> db.findByOrderId(orderId);
+    }
+
+    <span class="ann">@Override</span>
+    <span class="kw">public boolean</span> memoExists(<span class="cls">String</span> memo) {
+        <span class="kw">return</span> db.existsByMemo(memo);
+    }
+
+    <span class="ann">@Override</span>
+    <span class="kw">public boolean</span> markPaid(<span class="cls">Invoice</span> invoice, <span class="cls">String</span> txHash, <span class="cls">String</span> eventId,
+                            <span class="cls">String</span> senderAddress, <span class="cls">Instant</span> paidAt) {
+        <span class="kw">return</span> db.markPaid(invoice.getId(), txHash, eventId, senderAddress, paidAt);
+    }
+
+    <span class="ann">@Override</span>
+    <span class="kw">public int</span> deleteExpiredBefore(<span class="cls">Instant</span> cutoff) {
+        <span class="kw">return</span> db.deleteUnpaidExpiredBefore(cutoff);
     }
 }</code></pre>
         </div>
@@ -265,7 +281,7 @@
 <div id="footer">
   <strong>spring-ton</strong> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp;
   <a href="https://github.com/SparkyOfficial-ops/spring-ton" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp;
-  <a href="https://jitpack.io/#SparkyOfficial-ops/spring-ton/v1.0.0" target="_blank" rel="noopener">JitPack</a> &nbsp;·&nbsp;
+  <a href="https://central.sonatype.com/artifact/io.github.sparkyofficial-ops/ton-spring-boot-starter" target="_blank" rel="noopener">Maven Central</a> &nbsp;·&nbsp;
   <a href="https://github.com/SparkyOfficial-ops/spring-ton/releases" target="_blank" rel="noopener">Releases</a>
 </div>
 

@@ -52,7 +52,7 @@
   </svg>
   <div>
     <h1>Installation</h1>
-    <p>Add spring-ton to your project via JitPack or build from source.</p>
+    <p>Add spring-ton to your project from Maven Central or build from source.</p>
   </div>
 </div>
 
@@ -84,8 +84,8 @@
         On this page
       </div>
       <ul>
-        <li><a href="#jitpack">Via JitPack (Maven)</a></li>
-        <li><a href="#gradle">Via JitPack (Gradle)</a></li>
+        <li><a href="#maven">Maven Central</a></li>
+        <li><a href="#gradle">Gradle</a></li>
         <li><a href="#config">Configuration</a></li>
         <li><a href="#source">Build from source</a></li>
       </ul>
@@ -95,32 +95,30 @@
   <!-- MAIN -->
   <div id="main">
 
-    <!-- JITPACK MAVEN -->
-    <a name="jitpack"></a>
+    <!-- MAVEN CENTRAL -->
+    <a name="maven"></a>
     <div class="cbox">
       <div class="cbox-head">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Installation via JitPack — Maven
+        Installation via Maven Central (Maven)
       </div>
       <div class="cbox-body">
         <div class="notice">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="#1f6fad"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 10.5h-1.5v-5h1.5v5zm0-6.5h-1.5V3.5h1.5V5z"/></svg>
-          <span>JitPack builds and serves the library directly from GitHub. No Maven Central account needed.</span>
+          <span>Published on Maven Central. No extra repository configuration is needed.</span>
         </div>
 
         <div class="step-row">
           <div class="step-num">1</div>
           <div class="step-content">
-            <div class="step-title">Add the JitPack repository to your pom.xml</div>
-            <div class="step-desc">Place this inside the <code>&lt;project&gt;</code> root, not inside <code>&lt;build&gt;</code>.</div>
+            <div class="step-title">Add the dependency to your pom.xml</div>
             <div class="code-wrap">
               <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-              <pre><code><span class="xml-tag">&lt;repositories&gt;</span>
-  <span class="xml-tag">&lt;repository&gt;</span>
-    <span class="xml-tag">&lt;id&gt;</span>jitpack.io<span class="xml-tag">&lt;/id&gt;</span>
-    <span class="xml-tag">&lt;url&gt;</span>https://jitpack.io<span class="xml-tag">&lt;/url&gt;</span>
-  <span class="xml-tag">&lt;/repository&gt;</span>
-<span class="xml-tag">&lt;/repositories&gt;</span></code></pre>
+              <pre><code><span class="xml-tag">&lt;dependency&gt;</span>
+  <span class="xml-tag">&lt;groupId&gt;</span>io.github.sparkyofficial-ops<span class="xml-tag">&lt;/groupId&gt;</span>
+  <span class="xml-tag">&lt;artifactId&gt;</span>ton-spring-boot-starter<span class="xml-tag">&lt;/artifactId&gt;</span>
+  <span class="xml-tag">&lt;version&gt;</span>0.1.0<span class="xml-tag">&lt;/version&gt;</span>
+<span class="xml-tag">&lt;/dependency&gt;</span></code></pre>
             </div>
           </div>
         </div>
@@ -128,26 +126,11 @@
         <div class="step-row">
           <div class="step-num">2</div>
           <div class="step-content">
-            <div class="step-title">Add the dependency</div>
+            <div class="step-title">Build your project</div>
+            <div class="step-desc">Maven downloads the starter directly from Maven Central.</div>
             <div class="code-wrap">
               <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-              <pre><code><span class="xml-tag">&lt;dependency&gt;</span>
-  <span class="xml-tag">&lt;groupId&gt;</span>com.github.SparkyOfficial-ops<span class="xml-tag">&lt;/groupId&gt;</span>
-  <span class="xml-tag">&lt;artifactId&gt;</span>ton-spring-boot-starter<span class="xml-tag">&lt;/artifactId&gt;</span>
-  <span class="xml-tag">&lt;version&gt;</span>v1.0.0<span class="xml-tag">&lt;/version&gt;</span>
-<span class="xml-tag">&lt;/dependency&gt;</span></code></pre>
-            </div>
-          </div>
-        </div>
-
-        <div class="step-row">
-          <div class="step-num">3</div>
-          <div class="step-content">
-            <div class="step-title">Run your first build</div>
-            <div class="step-desc">Maven downloads the JAR from JitPack on the first build. Subsequent builds use the local cache.</div>
-            <div class="code-wrap">
-              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-              <pre><code>mvn clean install</code></pre>
+              <pre><code>mvn clean verify</code></pre>
             </div>
           </div>
         </div>
@@ -159,21 +142,17 @@
     <div class="cbox">
       <div class="cbox-head">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Installation via JitPack — Gradle
+        Installation via Maven Central (Gradle)
       </div>
       <div class="cbox-body">
         <div class="step-row">
           <div class="step-num">1</div>
           <div class="step-content">
-            <div class="step-title">Add JitPack to your repositories block</div>
+            <div class="step-title">Ensure mavenCentral() is enabled</div>
             <div class="code-wrap">
               <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-              <pre><code><span class="cmt">// settings.gradle (Gradle 7+)</span>
-dependencyResolutionManagement {
-    repositories {
-        mavenCentral()
-        maven { url <span class="str">"https://jitpack.io"</span> }
-    }
+              <pre><code>repositories {
+    mavenCentral()
 }</code></pre>
             </div>
           </div>
@@ -186,7 +165,7 @@ dependencyResolutionManagement {
             <div class="code-wrap">
               <button class="copy-btn" onclick="copyCode(this)">Copy</button>
               <pre><code>dependencies {
-    implementation <span class="str">"com.github.SparkyOfficial-ops:ton-spring-boot-starter:v1.0.0"</span>
+    implementation <span class="str">"io.github.sparkyofficial-ops:ton-spring-boot-starter:0.1.0"</span>
 }</code></pre>
             </div>
           </div>
@@ -264,7 +243,7 @@ mvn -pl ton-spring-boot-starter -am install -DskipTests</code></pre>
 <div id="footer">
   <strong>spring-ton</strong> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp;
   <a href="https://github.com/SparkyOfficial-ops/spring-ton" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp;
-  <a href="https://jitpack.io/#SparkyOfficial-ops/spring-ton/v1.0.0" target="_blank" rel="noopener">JitPack</a> &nbsp;·&nbsp;
+  <a href="https://central.sonatype.com/artifact/io.github.sparkyofficial-ops/ton-spring-boot-starter" target="_blank" rel="noopener">Maven Central</a> &nbsp;·&nbsp;
   <a href="https://github.com/SparkyOfficial-ops/spring-ton/releases" target="_blank" rel="noopener">Releases</a>
 </div>
 

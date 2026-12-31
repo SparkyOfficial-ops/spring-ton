@@ -1,64 +1,68 @@
-# ton-spring-boot-starter
+# spring-ton
 
-**[📖 Документация и примеры → sparkyofficial-ops.github.io/spring-ton](https://sparkyofficial-ops.github.io/spring-ton)**
+Spring Boot starter for accepting TON and USDT (Tether on TON) directly into your own wallet, without a payment processor or custodian.
 
-Java-бэкенд на Spring Boot принимает TON и USDT на свой кошелёк без Stripe и без криптопроцессинга.
+Documentation and examples: [sparkyofficial-ops.github.io/spring-ton](https://sparkyofficial-ops.github.io/spring-ton)
 
-Разработчик добавляет зависимость, пишет три поля в `application.yml` и слушает обычное Spring-событие. Стартер сам выдаёт комментарий к платежу, ссылку, QR и в фоне сверяет входящие переводы.
+Add the Maven Central dependency, configure three properties in `application.yml`, and listen for a standard Spring `ApplicationEvent`. The starter generates payment memos, wallet links, and QR codes, then watches your wallet via TonAPI and settles invoices when matching transfers arrive.
 
-## Подключение
+## Requirements
 
-### JitPack
+- Java 17 or newer
+- Spring Boot 3.2 or newer
 
-Добавьте репозиторий:
+## Installation
 
-```xml
-<repositories>
-    <repository>
-        <id>jitpack.io</id>
-        <url>https://jitpack.io</url>
-    </repository>
-</repositories>
-```
+`ton-spring-boot-starter` is published on Maven Central. No extra repository block is required.
 
-Maven:
+### Maven
 
 ```xml
 <dependency>
-    <groupId>com.github.SparkyOfficial-ops</groupId>
+    <groupId>io.github.sparkyofficial-ops</groupId>
     <artifactId>ton-spring-boot-starter</artifactId>
-    <version>v1.0.0</version>
+    <version>0.1.0</version>
 </dependency>
 ```
 
-Gradle:
+### Gradle (Groovy DSL)
 
-```gradle
-implementation "com.github.SparkyOfficial-ops:ton-spring-boot-starter:v1.0.0"
+```groovy
+dependencies {
+    implementation 'io.github.sparkyofficial-ops:ton-spring-boot-starter:0.1.0'
+}
 ```
 
-### Локальная сборка
+### Gradle (Kotlin DSL)
 
-Собрать и поставить стартер в локальный Maven:
+```kotlin
+dependencies {
+    implementation("io.github.sparkyofficial-ops:ton-spring-boot-starter:0.1.0")
+}
+```
+
+### Build from source
+
+To build and install the starter into your local Maven repository:
 
 ```bash
 mvn -pl ton-spring-boot-starter -am install
 ```
 
-Нужны Java 17 и Spring Boot 3.2 или новее.
+## Configuration
 
-## Конфигурация
+### Minimal setup
 
 ```yaml
 ton:
-  merchant-wallet: "UQ..."   # кошелёк, куда приходят деньги
+  merchant-wallet: "UQ..."   # wallet that receives payments
   api-key: "your-tonapi-token"
   accepted-assets: [ TON, USDT ]
 ```
 
-`api-key` берётся в [Tonconsole](https://tonconsole.com). Пустое значение тоже работает, но TonAPI быстро упирается в лимит.
+Create an API key at [Tonconsole](https://tonconsole.com). An empty `api-key` works for low-volume testing, though TonAPI rate limits apply quickly without one.
 
-Ключ и адрес можно не класть в git:
+Keep credentials out of source control by reading them from environment variables:
 
 ```yaml
 ton:
@@ -67,94 +71,164 @@ ton:
   accepted-assets: [ TON, USDT ]
 ```
 
-Остальное уже заполнено. Имеет смысл менять, если поднимаете тестовую сеть или хотите дольше держать счёт открытым:
+### Full property reference
 
 ```yaml
 ton:
-  network: mainnet          # mainnet | testnet
-  listener: poll            # poll | websocket
-  poll-interval: 5s
-  invoice-ttl: 30m
-  accept-overpayment: false # true — засчитает перевод больше суммы счёта
-  listener-enabled: true
+  # Required
+  merchant-wallet: ${TON_MERCHANT_WALLET}
+  api-key: ${TON_API_KEY}
+  accepted-assets: [ TON, USDT ]
+
+  # Network and TonAPI
+  network: mainnet             # mainnet | testnet
+  api-base-url: ""             # optional custom TonAPI base URL
+  usdt-master: ""              # optional custom USDT jetton master address
+
+  # Listener
+  listener: poll               # poll | websocket
+  poll-interval: 5s            # minimum enforced: 1s
+  listener-enabled: true       # set false in tests or invoice-only nodes
+
+  # Invoice lifecycle
+  invoice-ttl: 30m             # how long an invoice remains PENDING
+  expiry-grace: 3m             # late-payment acceptance window after invoice-ttl
+  startup-lookback: 24h        # wallet history window scanned on startup
+  clock-skew: 2m               # tolerated chain-time skew before invoice creation
+  accept-overpayment: false    # true settles transfers larger than the invoice amount
+
+  # Storage and retention
+  repository: auto             # auto | memory | jdbc
+  invoice-retention-days: 90   # unpaid expired invoice cleanup (0 disables archival)
 ```
 
-`websocket` сразу будит проверку, когда TonAPI видит транзакцию на кошельке. Опрос по расписанию при этом остаётся: если сокет отвалился, оплата всё равно найдётся.
+In `websocket` mode, TonAPI wakes the payment check as soon as a transaction appears on the merchant wallet. Scheduled polling stays active alongside the WebSocket so a dropped connection does not miss a payment.
 
-На testnet официальный USDT — жетон `kQD0GKBM8ZbryVk2aESmzfU6b9b_8era_IkvBSELujFZPsyy`. Свой мастер задаётся через `ton.usdt-master`.
+On `testnet`, the default USDT jetton master is `kQD0GKBM8ZbryVk2aESmzfU6b9b_8era_IkvBSELujFZPsyy`. Set `ton.usdt-master` to override it.
 
-## Счёт
+## Creating an invoice
+
+Inject `TonPaymentService` and call `createInvoice`:
 
 ```java
 import dev.springton.Currency;
 import dev.springton.Invoice;
 import dev.springton.TonPaymentService;
 
+import java.math.BigDecimal;
+
 Invoice invoice = tonPaymentService.createInvoice(
-        BigDecimal.valueOf(15.0), Currency.USDT, "order_777");
+        new BigDecimal("15.00"), Currency.USDT, "order_777");
 
 String memo = invoice.getMemo();             // pay-a1b2c3d4e5
 String link = invoice.getPaymentLink();      // ton://transfer/...
 String tonkeeper = invoice.getTonkeeperLink();
-byte[] qr = invoice.getQrPng();
+byte[] qrPng = invoice.getQrPng();           // raw PNG bytes
+String qrDataUri = invoice.getQrDataUri();   // data:image/png;base64,...
 ```
 
-Покупатель отправляет ровно эту сумму на ваш кошелёк и вставляет `memo` в комментарий. Для USDT ссылка уже содержит официальный мастер жетона, сумму в минимальных единицах (6 знаков) и текст комментария. Для TON сумма в наноTON (9 знаков).
+The payer sends the exact amount to `merchant-wallet` with `memo` as the transfer comment. For USDT, the payment link includes the official jetton master, the amount in base units (6 decimal places), and the memo. For TON, the amount is encoded in nanoTON (9 decimal places).
 
-Повторный вызов с тем же `orderId`, пока счёт ещё можно оплатить, вернёт тот же счёт. После оплаты повторный вызов бросит `TonPaymentException`.
+Calling `createInvoice` again with the same `orderId` while the invoice is still payable returns the existing invoice. Calling it with a different amount or currency, or after the order is already paid, throws `TonPaymentException`.
 
-`getStatus()` переходит в `EXPIRED` сразу после `invoice-ttl`. Ещё `expiry-grace` (по умолчанию 3 минуты) `createInvoice` для того же `orderId` возвращает этот счёт, чтобы принять перевод, который уже ушёл из кошелька. В интерфейсе при `EXPIRED` ссылку на оплату скрывают: игроку не предлагают платить по просроченному счёту, а перевод из окна ожидания по-прежнему закрывает заказ.
+`invoice.getStatus()` transitions from `PENDING` to `EXPIRED` immediately after `invoice-ttl`. During `expiry-grace` (3 minutes by default), `createInvoice` for the same `orderId` still returns that invoice so a transfer already broadcast by the wallet can settle. Hide the payment button in your UI when status is `EXPIRED`; a transfer already in flight still completes the order during the grace window.
 
-## Оплата
+## Handling payments
+
+Listen for `TonPaymentSuccessEvent` using `@EventListener`:
 
 ```java
 import dev.springton.TonPaymentSuccessEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
 
-@EventListener
-public void onPaymentSuccess(TonPaymentSuccessEvent event) {
-    String orderId = event.getOrderId(); // "order_777"
-    // Отгружаем товар. Повторно этот счёт не придёт.
+@Component
+public class OrderPaymentListener {
+
+    @EventListener
+    public void onPaymentSuccess(TonPaymentSuccessEvent event) {
+        String orderId = event.getOrderId();
+        String txHash = event.getTxHash();
+        String sender = event.getSenderAddress();
+        boolean late = event.isLate();
+
+        // Fulfill the order. This event is published once per invoice.
+    }
 }
 ```
 
-В событии есть сумма, валюта, хэш транзакции, адрес отправителя и сам счёт. `event.isLate()` означает, что перевод попал в индекс уже после `invoice-ttl`, но внутри короткого окна ожидания (по умолчанию 3 минуты).
+`TonPaymentSuccessEvent` exposes `getOrderId()`, `getAmount()`, `getCurrency()`, `getTxHash()`, `getEventId()`, `getSenderAddress()`, `getPaidAt()`, `getInvoice()`, and `isLate()`. `isLate()` is `true` when the transfer was indexed after `invoice-ttl` but within `expiry-grace`.
 
-Слушатель лучше делать идемпотентным по `orderId`: обработчик, который бросил исключение, второй раз не вызывается, деньги при этом уже зачислены на кошелёк.
+Keep your listener idempotent by `orderId`. If the listener throws an exception, the event is not redelivered, even though funds have already arrived in the wallet.
 
-## Что стартер проверяет
+## Payment verification rules
 
-Символ «USDT» на TON ничего не значит: такой жетон может выпустить кто угодно. Перед событием стартер требует одновременно:
+Anyone can deploy a jetton with the symbol "USDT" on TON. Before publishing `TonPaymentSuccessEvent`, the starter requires all of the following conditions:
 
-- комментарий совпал с memo открытого счёта;
-- получатель — это `merchant-wallet`;
-- сумма совпала с суммой счёта (или больше, если включён `accept-overpayment`);
-- для USDT мастер жетона — официальный контракт Tether `EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs`;
-- кошелёк жетона получателя совпал с адресом, который официальный мастер вернул из `get_wallet_address` для вашего кошелька;
-- у жетона 6 десятичных знаков;
-- перевод завершён (`in_progress = false`), статус `ok`, и TonAPI не пометил событие как scam;
-- этот счёт ещё не оплачен, а время перевода попадает в срок жизни счёта.
+- The transfer comment matches the `memo` of an open invoice.
+- The recipient matches `ton.merchant-wallet`.
+- The transfer amount equals the invoice amount (or is greater when `ton.accept-overpayment` is `true`).
+- For USDT, the jetton master matches the official Tether contract (`EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs` on mainnet, or the configured testnet/custom master).
+- The recipient's jetton wallet matches the address returned by `get_wallet_address` from the official master for `merchant-wallet`.
+- The jetton uses 6 decimals.
+- The TonAPI event is finalized (`in_progress = false`), has status `ok`, and is not flagged as scam.
+- The invoice is unpaid and the transfer timestamp falls within `[createdAt - clockSkew, expiresAt + expiryGrace]`.
 
-Недоплата, чужой жетон, чужой кошелёк жетона и перевод TON по счёту в USDT счёт не закрывают. Пока TonAPI не вернул кошелёк жетона, USDT-перевод не засчитывается и не пропускается: следующая проверка увидит его снова.
+Underpayments, spoofed jettons, wrong jetton wallets, and TON transfers sent against a USDT invoice are ignored. If TonAPI has not yet resolved the merchant's jetton wallet address, USDT transfers are neither accepted nor skipped, and will be rechecked on the next poll.
 
-Свой `InvoiceRepository` вызывается из фонового потока и из потока, который создаёт счёт. Реализация должна быть потокобезопасной.
+## Storage and persistence
 
-## Где лежат счета
+When a `DataSource` bean is present in the application context, the starter stores invoices in the `ton_invoice` table via JDBC (`JdbcInvoiceRepository`). After a restart, the listener reloads open invoices and scans `startup-lookback` (24 hours by default) to catch payments received during downtime. Without a `DataSource`, invoices are held in memory (`InMemoryInvoiceRepository`) and lost on restart.
 
-Если у приложения есть `DataSource`, счета пишутся в таблицу `ton_invoice`. После рестарта слушатель читает их снова и догоняет оплату за `startup-lookback` (сутки). Без базы стартер держит счета в памяти: они пропадают вместе с процессом.
-
-Режим задаётся явно:
+You can select the storage mode explicitly:
 
 ```yaml
 ton:
   repository: auto    # auto | memory | jdbc
 ```
 
-`jdbc` без `DataSource` не даёт приложению подняться. Свой бин `InvoiceRepository` по-прежнему заменяет оба встроенных хранилища. Его вызывают и HTTP-поток, и фоновый слушатель.
+Setting `ton.repository: jdbc` without a `DataSource` fails startup.
 
-## Пример
+### Automatic cleanup
 
-Каталог `examples/demo` — страница, которая выписывает счёт, показывает QR и опрашивает статус. Счета лежат в файле H2 `examples/demo/data/invoices`.
+Unpaid expired invoices older than `ton.invoice-retention-days` (90 days by default) are deleted automatically by `InvoiceArchivalService`. Paid invoices are retained for audit history. Set `ton.invoice-retention-days: 0` to disable automatic cleanup.
+
+### Custom repository
+
+Register your own `InvoiceRepository` bean to replace both built-in stores. It is called from both request threads and the background payment listener, so your implementation must be thread-safe:
+
+```java
+import dev.springton.Invoice;
+import dev.springton.InvoiceRepository;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+public interface InvoiceRepository {
+    void save(Invoice invoice);
+    Optional<Invoice> findByMemo(String memo);
+    List<Invoice> findByOrderId(String orderId);
+    boolean memoExists(String memo);
+    boolean markPaid(Invoice invoice, String txHash, String eventId, String senderAddress, Instant paidAt);
+    int deleteExpiredBefore(Instant cutoff);
+}
+```
+
+## Running the demo app
+
+The `examples/demo` module provides a web page that creates invoices, displays QR codes, and polls payment status, backed by an H2 file database at `examples/demo/data/invoices`.
+
+### Linux / macOS
+
+```bash
+export TON_MERCHANT_WALLET="UQ..."
+export TON_API_KEY="..."
+mvn -pl ton-spring-boot-starter -am install -DskipTests
+mvn -pl examples/demo spring-boot:run
+```
+
+### Windows (PowerShell)
 
 ```powershell
 $env:TON_MERCHANT_WALLET = "UQ..."
@@ -163,20 +237,29 @@ mvn -pl ton-spring-boot-starter -am install -DskipTests
 mvn -pl examples/demo spring-boot:run
 ```
 
-Адрес и ключ читаются из окружения: `TON_MERCHANT_WALLET` и `TON_API_KEY`. Страница открывается на http://localhost:8080.
+Open http://localhost:8080 after startup.
 
-## Платёж в testnet
+## Testing on testnet
 
-Стартер умеет прочитать testnet TonAPI: официальный тестовый USDT и `get_wallet_address` проверяются тестом `TonApiLiveTest` (`mvn test -Dton.live=true`). Саму монету отправить может только кошелёк, чья сид-фраза есть у вас. Библиотека её не хранит и не просит.
+The starter includes a live integration test (`TonApiLiveTest`) that queries testnet TonAPI for the official testnet USDT master and `get_wallet_address`:
 
-1. В Tonkeeper включите Testnet и скопируйте адрес кошелька. Это значение `TON_MERCHANT_WALLET`.
-2. Ключ возьмите на https://tonconsole.com для testnet и положите в `TON_API_KEY`.
-3. Получите тестовые TON. Актуальный кран публикует https://ton.org в разделе testnet; долго работал бот `@testgiver_ton_bot`. Если бот молчит, кран сменился — ищите текущий на ton.org, а не старую ссылку.
-4. Запустите пример из раздела выше и откройте http://localhost:8080. Создайте счёт в TON: тестовый USDT в кошельке бывает не у всех, а TON с крана есть.
-5. На телефоне с включённым testnet откройте ссылку Tonkeeper со страницы и подтвердите перевод. Комментарий уже подставлен, сумму не меняйте.
-6. В течение нескольких секунд статус на странице станет `PAID`, а в логе появится `Order ... is paid`. Остановите процесс и запустите снова: тот же `orderId` на странице по-прежнему `PAID`, потому что строка лежит в H2.
+```bash
+mvn test -Dton.live=true
+```
 
+To run a full end-to-end payment on testnet:
 
-## Чего библиотека не делает
+1. Switch Tonkeeper to Testnet and copy your wallet address into `TON_MERCHANT_WALLET`.
+2. Create a testnet API key at [tonconsole.com](https://tonconsole.com) and set `TON_API_KEY`.
+3. Get testnet TON from the current faucet listed on [ton.org](https://ton.org) (for example, `@testgiver_ton_bot` when active).
+4. Start `examples/demo` as shown above and open http://localhost:8080. Create a TON invoice.
+5. Open the Tonkeeper link on your testnet wallet and confirm the transfer without editing the amount or comment.
+6. Within a few seconds the page status updates to `PAID` and the server logs `Order ... is paid`. Restart the demo app and query the same `orderId`: it stays `PAID` in H2.
 
-Она не хранит сид-фразу и не отправляет исходящие переводы. Это только приём оплаты на кошелёк, который контролируете вы.
+## What this library does not do
+
+`spring-ton` never asks for or stores a seed phrase and never sends outgoing transfers. It only watches incoming transactions on a wallet you control.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
