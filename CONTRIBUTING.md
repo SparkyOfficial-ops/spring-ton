@@ -41,7 +41,7 @@ Then open http://localhost:8080.
 
 ## Reporting issues
 
-Please use [GitHub Issues](https://github.com/sparkyofficial/spring-ton/issues) and include:
+Please use [GitHub Issues](https://github.com/SparkyOfficial-ops/spring-ton/issues) and include:
 - Spring Boot version
 - Java version
 - Minimal reproduction steps or a failing test

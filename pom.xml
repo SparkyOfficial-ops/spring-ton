@@ -12,12 +12,34 @@
         <relativePath/>
     </parent>
 
-    <groupId>io.github.sparkyofficial</groupId>
+    <groupId>io.github.sparkyofficial-ops</groupId>
     <artifactId>spring-ton</artifactId>
     <version>0.1.0</version>
     <packaging>pom</packaging>
     <name>spring-ton</name>
     <description>Receive TON and USDT on TON from a Spring Boot app.</description>
+    <url>https://github.com/SparkyOfficial-ops/spring-ton</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>SparkyOfficial-ops</id>
+            <name>SparkyOfficial-ops</name>
+            <url>https://github.com/SparkyOfficial-ops</url>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/SparkyOfficial-ops/spring-ton.git</connection>
+        <developerConnection>scm:git:git@github.com:SparkyOfficial-ops/spring-ton.git</developerConnection>
+        <url>https://github.com/SparkyOfficial-ops/spring-ton</url>
+    </scm>
 
     <modules>
         <module>ton-spring-boot-starter</module>
@@ -28,4 +50,66 @@
         <java.version>17</java.version>
         <zxing.version>3.5.3</zxing.version>
     </properties>
+
+    <profiles>
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <executions>
+                            <execution>
+                                <id>sign</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.8.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                            <excludeArtifacts>
+                                <excludeArtifact>ton-payment-demo</excludeArtifact>
+                            </excludeArtifacts>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
