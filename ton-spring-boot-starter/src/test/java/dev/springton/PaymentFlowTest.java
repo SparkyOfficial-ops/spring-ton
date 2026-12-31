@@ -10,7 +10,9 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -205,6 +207,49 @@ class PaymentFlowTest {
 
         harness.monitor.checkNow();
         assertEquals(InvoiceStatus.PAID, invoice.getStatus());
+    }
+
+    @Test
+    void reusesExpiredInvoiceDuringGraceWindowAndCreatesNewAfterGrace() {
+        TonPaymentProperties properties = new TonPaymentProperties();
+        properties.setMerchantWallet(merchant.toRaw());
+        properties.setInvoiceTtl(Duration.ofMinutes(30));
+        properties.setExpiryGrace(Duration.ofMinutes(3));
+        InMemoryInvoiceRepository repository = new InMemoryInvoiceRepository();
+
+        Instant t0 = Instant.parse("2026-12-31T10:00:00Z");
+        Instant[] current = {t0};
+        Clock clock = new Clock() {
+            @Override
+            public java.time.ZoneId getZone() {
+                return ZoneOffset.UTC;
+            }
+
+            @Override
+            public Clock withZone(java.time.ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return current[0];
+            }
+        };
+
+        DefaultTonPaymentService service = new DefaultTonPaymentService(properties, repository, clock);
+        Invoice first = service.createInvoice(new BigDecimal("10"), Currency.USDT, "order_grace");
+
+        // 1 minute past invoice-ttl, still inside the 3-minute expiry-grace window.
+        current[0] = t0.plus(Duration.ofMinutes(31));
+        assertEquals(InvoiceStatus.EXPIRED, first.getStatus());
+        Invoice duringGrace = service.createInvoice(new BigDecimal("10"), Currency.USDT, "order_grace");
+        assertEquals(first.getId(), duringGrace.getId());
+
+        // Past invoice-ttl + expiry-grace: a fresh invoice with a new memo is issued.
+        current[0] = t0.plus(Duration.ofMinutes(34));
+        Invoice afterGrace = service.createInvoice(new BigDecimal("10"), Currency.USDT, "order_grace");
+        assertFalse(first.getId().equals(afterGrace.getId()));
+        assertFalse(first.getMemo().equals(afterGrace.getMemo()));
     }
 
     private ObjectNode usdtEvent(String memo, String amount, TonAddress master, TonAddress wallet, boolean inProgress) {

@@ -6,6 +6,7 @@ import dev.springton.address.TonAddress;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -73,8 +74,9 @@ public class DefaultTonPaymentService implements TonPaymentService {
                 throw new TonPaymentException("Order " + orderId + " is already paid");
             }
         }
+        Duration grace = properties.getExpiryGrace() == null ? Duration.ZERO : properties.getExpiryGrace();
         Optional<Invoice> open = existingInvoices.stream()
-                .filter(invoice -> !invoice.isPaid() && !now.isAfter(invoice.getExpiresAt()))
+                .filter(invoice -> !invoice.isPaid() && !now.isAfter(invoice.getExpiresAt().plus(grace)))
                 .max(Comparator.comparing(Invoice::getCreatedAt));
         if (open.isPresent()) {
             Invoice invoice = open.get();
