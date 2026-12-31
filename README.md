@@ -1,5 +1,11 @@
 # spring-ton
 
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.sparkyofficial-ops/ton-spring-boot-starter)](https://central.sonatype.com/artifact/io.github.sparkyofficial-ops/ton-spring-boot-starter)
+[![CI](https://github.com/SparkyOfficial-ops/spring-ton/actions/workflows/ci.yml/badge.svg)](https://github.com/SparkyOfficial-ops/spring-ton/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/SparkyOfficial-ops/spring-ton)](https://github.com/SparkyOfficial-ops/spring-ton/releases)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-sparkyofficial-FFDD00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/sparkyofficial)
+
 Spring Boot starter for accepting TON and USDT (Tether on TON) directly into your own wallet, without a payment processor or custodian.
 
 Documentation and examples: [sparkyofficial-ops.github.io/spring-ton](https://sparkyofficial-ops.github.io/spring-ton)
