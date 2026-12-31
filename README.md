@@ -260,6 +260,10 @@ To run a full end-to-end payment on testnet:
 
 `spring-ton` never asks for or stores a seed phrase and never sends outgoing transfers. It only watches incoming transactions on a wallet you control.
 
+## Support
+
+If this starter saves you time, you can support the project at [buymeacoffee.com/sparkyofficial](https://buymeacoffee.com/sparkyofficial).
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
