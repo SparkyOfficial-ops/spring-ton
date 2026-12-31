@@ -27,6 +27,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongBinaryOperator;
 
 public class TonPaymentMonitor implements SmartLifecycle {
 
@@ -227,39 +228,24 @@ public class TonPaymentMonitor implements SmartLifecycle {
 
     /** Smallest {@code timestamp} on the page, or {@link Long#MAX_VALUE} when none is present. */
     static long oldestTimestamp(JsonNode body) {
-        return oldestNumber(body, "timestamp");
+        return reduceNumericField(body, "timestamp", Long.MAX_VALUE, Math::min);
     }
 
     /** Smallest {@code lt} on the page, or {@link Long#MAX_VALUE} when none is present. */
     static long oldestLogicalTime(JsonNode body) {
-        return oldestNumber(body, "lt");
+        return reduceNumericField(body, "lt", Long.MAX_VALUE, Math::min);
     }
 
     /** Largest {@code lt} on the page, or {@link Long#MIN_VALUE} when none is present. */
     static long highestLogicalTime(JsonNode body) {
-        JsonNode events = events(body);
-        long highest = Long.MIN_VALUE;
-        if (events == null) {
-            return highest;
-        }
-        for (JsonNode event : events) {
-            JsonNode value = event.get("lt");
-            if (value == null || value.isNull()) {
-                continue;
-            }
-            Long parsed = longValue(value);
-            if (parsed != null) {
-                highest = Math.max(highest, parsed);
-            }
-        }
-        return highest;
+        return reduceNumericField(body, "lt", Long.MIN_VALUE, Math::max);
     }
 
-    private static long oldestNumber(JsonNode body, String field) {
+    private static long reduceNumericField(JsonNode body, String field, long initial, LongBinaryOperator reducer) {
         JsonNode events = events(body);
-        long oldest = Long.MAX_VALUE;
+        long result = initial;
         if (events == null) {
-            return oldest;
+            return result;
         }
         for (JsonNode event : events) {
             JsonNode value = event.get(field);
@@ -268,10 +254,10 @@ public class TonPaymentMonitor implements SmartLifecycle {
             }
             Long parsed = longValue(value);
             if (parsed != null) {
-                oldest = Math.min(oldest, parsed);
+                result = reducer.applyAsLong(result, parsed);
             }
         }
-        return oldest;
+        return result;
     }
 
     private static Long longValue(JsonNode value) {
