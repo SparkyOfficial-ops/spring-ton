@@ -4,11 +4,13 @@ import dev.springton.Currency;
 import dev.springton.Invoice;
 import dev.springton.InvoiceRepository;
 import dev.springton.TonPaymentException;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -48,8 +50,10 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
             )
             """;
 
+    private static final String INDEX_NAME = "ton_invoice_order_idx";
+
     private static final String CREATE_ORDER_INDEX = """
-            CREATE INDEX IF NOT EXISTS ton_invoice_order_idx ON ton_invoice (order_id)
+            CREATE INDEX ton_invoice_order_idx ON ton_invoice (order_id)
             """;
 
     private static final String INSERT = """
@@ -79,7 +83,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
         this.clock = clock == null ? Clock.systemUTC() : clock;
         try {
             jdbc.execute(CREATE_TABLE);
-            jdbc.execute(CREATE_ORDER_INDEX);
+            ensureOrderIndex();
         } catch (RuntimeException e) {
             throw new TonPaymentException("Could not create the ton_invoice table", e);
         }
@@ -192,6 +196,42 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
     /** Visible to tests. Counts open invoices kept in this process, not rows in the table. */
     synchronized int cachedInvoiceCount() {
         return byMemo.size();
+    }
+
+    private void ensureOrderIndex() {
+        if (orderIndexExists()) {
+            return;
+        }
+        try {
+            jdbc.execute(CREATE_ORDER_INDEX);
+        } catch (RuntimeException e) {
+            if (!orderIndexExists()) {
+                throw e;
+            }
+        }
+    }
+
+    private boolean orderIndexExists() {
+        Boolean exists = jdbc.execute((ConnectionCallback<Boolean>) connection -> {
+            DatabaseMetaData meta = connection.getMetaData();
+            String catalog = connection.getCatalog();
+            String schema = connection.getSchema();
+            return hasIndex(meta, catalog, schema, "ton_invoice")
+                    || hasIndex(meta, catalog, schema, "TON_INVOICE");
+        });
+        return Boolean.TRUE.equals(exists);
+    }
+
+    private static boolean hasIndex(DatabaseMetaData meta, String catalog, String schema, String tableName) throws SQLException {
+        try (ResultSet indexes = meta.getIndexInfo(catalog, schema, tableName, false, true)) {
+            while (indexes.next()) {
+                String name = indexes.getString("INDEX_NAME");
+                if (name != null && INDEX_NAME.equalsIgnoreCase(name)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private Invoice selectByMemo(String memo) {
