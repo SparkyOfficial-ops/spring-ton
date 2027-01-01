@@ -34,7 +34,15 @@ jobs:
           cache: 'maven'
 
       - name: Build and verify
-        run: mvn -B verify --no-transfer-progress
+        run: mvn -B verify -Pcoverage --no-transfer-progress
+
+      - name: Upload coverage reports to Codecov
+        if: matrix.java == '21'
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ton-spring-boot-starter/target/site/jacoco/jacoco.xml,examples/demo/target/site/jacoco/jacoco.xml
+          fail_ci_if_error: false
 
   jakiri:
     name: Static analysis (jakiri)
