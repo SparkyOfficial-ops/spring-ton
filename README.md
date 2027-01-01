@@ -2,6 +2,7 @@
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.sparkyofficial-ops/ton-spring-boot-starter)](https://central.sonatype.com/artifact/io.github.sparkyofficial-ops/ton-spring-boot-starter)
 [![CI](https://github.com/SparkyOfficial-ops/spring-ton/actions/workflows/ci.yml/badge.svg)](https://github.com/SparkyOfficial-ops/spring-ton/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/SparkyOfficial-ops/spring-ton/graph/badge.svg)](https://codecov.io/gh/SparkyOfficial-ops/spring-ton)
 [![Release](https://img.shields.io/github/v/release/SparkyOfficial-ops/spring-ton)](https://github.com/SparkyOfficial-ops/spring-ton/releases)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-sparkyofficial-FFDD00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/sparkyofficial)
@@ -108,7 +109,7 @@ ton:
   invoice-retention-days: 90   # unpaid expired invoice cleanup (0 disables archival)
 ```
 
-In `websocket` mode, TonAPI wakes the payment check as soon as a transaction appears on the merchant wallet. Scheduled polling stays active alongside the WebSocket so a dropped connection does not miss a payment.
+In `websocket` mode, TonAPI wakes the payment check as soon as a transaction appears on the merchant wallet. Scheduled polling stays active alongside the WebSocket so a dropped connection does not miss a payment. `websocket` mode requires a valid `ton.api-key`; without one, TonAPI rejects the WebSocket handshake with HTTP 401 while polling continues running.
 
 On `testnet`, the default USDT jetton master is `kQD0GKBM8ZbryVk2aESmzfU6b9b_8era_IkvBSELujFZPsyy`. Set `ton.usdt-master` to override it.
 
@@ -245,6 +246,55 @@ mvn -pl examples/demo spring-boot:run
 
 Open http://localhost:8080 after startup.
 
+## Production guide
+
+### 1. API key and listener mode
+
+Create a dedicated TonAPI key at [tonconsole.com](https://tonconsole.com) and pass it via `TON_API_KEY`. Unauthenticated requests hit TonAPI rate limits quickly and cannot open the WebSocket stream (`HTTP 401`). For fast settlement (typically 2 to 5 seconds after broadcast), set `ton.listener: websocket` and keep `ton.poll-interval: 5s` (or higher, such as `30s`) as a fallback safety net.
+
+### 2. Persistent database (PostgreSQL / MySQL)
+
+Add `spring-boot-starter-jdbc` and your database driver (PostgreSQL or MySQL) so Spring Boot configures a `DataSource`. The starter automatically switches to `JdbcInvoiceRepository`, creates the `ton_invoice` table and its `order_id` index if missing, and scans `ton.startup-lookback` (24 hours by default) on startup to catch payments that arrived during downtime.
+
+### 3. Multi-instance deployments
+
+If you run several replicas of your application against a shared database:
+
+- Keep `ton.listener-enabled: true` on a single worker instance (or handle idempotency across all instances in your `@EventListener`).
+- Set `ton.listener-enabled: false` on web-only replicas that only create and query invoices. This avoids duplicate TonAPI polling from every pod.
+
+### 4. REST endpoint example
+
+Expose invoice creation and status lookup for your frontend, and map `TonPaymentException` to HTTP 409 when an order is already paid or has a conflicting open invoice:
+
+```java
+@RestController
+@RequestMapping("/api/orders")
+public class PaymentController {
+
+    private final TonPaymentService payments;
+
+    public PaymentController(TonPaymentService payments) {
+        this.payments = payments;
+    }
+
+    @PostMapping("/{orderId}/invoice")
+    public Invoice create(@PathVariable String orderId, @RequestParam BigDecimal amount, @RequestParam Currency currency) {
+        return payments.createInvoice(amount, currency, orderId);
+    }
+
+    @GetMapping("/{orderId}/invoice")
+    public ResponseEntity<Invoice> status(@PathVariable String orderId) {
+        return ResponseEntity.of(payments.findByOrderId(orderId));
+    }
+
+    @ExceptionHandler(TonPaymentException.class)
+    public ResponseEntity<Map<String, String>> conflict(TonPaymentException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
+    }
+}
+```
+
 ## Testing on testnet
 
 The starter includes a live integration test (`TonApiLiveTest`) that queries testnet TonAPI for the official testnet USDT master and `get_wallet_address`:
@@ -253,10 +303,18 @@ The starter includes a live integration test (`TonApiLiveTest`) that queries tes
 mvn test -Dton.live=true
 ```
 
+To generate local JaCoCo coverage reports (uploaded to Codecov in CI):
+
+```bash
+mvn verify -Pcoverage
+```
+
+HTML reports are written to `ton-spring-boot-starter/target/site/jacoco/index.html` and `examples/demo/target/site/jacoco/index.html`.
+
 To run a full end-to-end payment on testnet:
 
 1. Switch Tonkeeper to Testnet and copy your wallet address into `TON_MERCHANT_WALLET`.
-2. Create a testnet API key at [tonconsole.com](https://tonconsole.com) and set `TON_API_KEY`.
+2. Create a testnet API key at [tonconsole.com](https://tonconsole.com) and set `TON_API_KEY` (required for `websocket` mode; for quick local checks without a key, pass `--ton.listener=poll`).
 3. Get testnet TON from the current faucet listed on [ton.org](https://ton.org) (for example, `@testgiver_ton_bot` when active).
 4. Start `examples/demo` as shown above and open http://localhost:8080. Create a TON invoice.
 5. Open the Tonkeeper link on your testnet wallet and confirm the transfer without editing the amount or comment.
